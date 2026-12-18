@@ -1,34 +1,32 @@
-/****************************************************************
- * File: typedefs.h                         Created:   Jul.2007 *
- *                                    Last modified: 2024/06/17 *
- *                                                              *
- * Desc: Shorthand type defines & composites, and static        *
- *       constant values of common data-type sizes.             *
- *                                                              *
- * Notes: 2023/05/23: Added SSE & AVX data types                *
- *        2023/06/05: Added ui24 data type                      *
- *        2024/05/02: Added csize_t data type                   *
- *        2024/05/11: Added all (~2) void pointer combinations  *
- *        2024/05/13: Moved ui24 data type to separate file     *
- *        2024/05/18: Added AVX512 vector types                 *
- *                                                              *
- * MIT license                 Copyright (c) David William Bull *
- ****************************************************************/
+/*
+ * File: typedefs.h
+ * Version: v1.0.1
+ * Owner: David William Bull
+ * Created: 2007-07-01
+ * Last Modified: 2026-08-16
+ * Description: Shorthand type aliases and composites; scalar width/sign, SIMD vector aliases, and common size constants.
+ * To Do: Add static_assert size/ISA guards for vector aliases.
+ *        Publish "constness legend" and pointer-lattice table.
+ *        Add examples for defpa/refpa casts.
+ * Dependencies: immintrin.h
+ * ISA: Scalar | SSE4.2 | AVX2 | AVX512
+ * Thread-safety: N/A
+ * Reviewers: David William Bull
+ * License: MIT  Copyright: David William Bull
+ */
 #pragma once
 
 #include <immintrin.h>
 
 #define _COMMON_TYPES_
 
-#define al1  __declspec(align(2))
+#define al1  __declspec(align(1))
 #define al2  __declspec(align(2))
 #define al4  __declspec(align(4))
 #define al8  __declspec(align(8))
 #define al16 __declspec(align(16))
 #define al32 __declspec(align(32))
 #define al64 __declspec(align(64))
-
-#define vol volatile
 
 #define $LoopMT   __pragma(loop(hint_parallel(0)))
 #define $LoopMT2  __pragma(loop(hint_parallel(2)))
@@ -37,7 +35,7 @@
 #define $LoopMT16 __pragma(loop(hint_parallel(16)))
 
 // Standard types
-#if !defined(_WINDEF_)
+#ifndef _WINDEF_
 typedef unsigned char    BYTE;
 typedef unsigned short   WORD;
 typedef unsigned long    DWORD;
@@ -60,6 +58,7 @@ typedef          __m512i si512;
 typedef       __bfloat16 fl16;
 typedef          float   fl32;
 typedef          double  fl64;
+typedef     long double  fl80;
 typedef          __m128  fl32x4;
 typedef          __m256  fl32x8;
 typedef          __m128d fl64x2;
@@ -69,6 +68,15 @@ typedef          __m512d fl64x8;
 typedef          wchar_t wchar;
 
 // Constant types
+#ifdef _WINNT_
+typedef const HANDLE cHANDLE;
+typedef const HWND   cHWND;
+#else
+typedef void          * HANDLE;
+typedef struct HWND__ * HWND;
+typedef const  HANDLE   cHANDLE;
+typedef const  HWND     cHWND;
+#endif
 typedef const          bool    cbool;
 typedef const unsigned char    cBYTE;
 typedef const unsigned short   cWORD;
@@ -101,83 +109,87 @@ typedef const          __m256d cfl64x4;
 typedef const          __m512d cfl64x8;
 typedef const          char    cchar;
 typedef const          wchar_t cwchar;
-typedef const          HANDLE  cHANDLE;
-typedef const          HWND    cHWND;
 
 // Volatile types
-typedef vol          bool    vbool;
-typedef vol unsigned char    vBYTE;
-typedef vol unsigned short   vWORD;
-typedef vol unsigned long    vDWORD;
-typedef vol unsigned __int64 vQWORD;
-typedef vol unsigned __int8  vui8;
-typedef vol unsigned __int16 vui16;
-typedef vol unsigned __int32 vui32;
-typedef vol unsigned __int64 vui64;
-typedef vol          __m128i vui128;
-typedef vol          __m256i vui256;
-typedef vol          __m512i vui512;
-typedef vol   signed __int8  vsi8;
-typedef vol   signed __int16 vsi16;
-typedef vol   signed __int32 vsi32;
-typedef vol   signed __int64 vsi64;
-typedef vol          __m128i vsi128;
-typedef vol          __m256i vsi256;
-typedef vol          __m512i vsi512;
-typedef vol       __bfloat16 vfl16;
-typedef vol          float   vfl32;
-typedef vol          double  vfl64;
-typedef vol     long double  vfl80;
-typedef vol          __m128  vfl32x4;
-typedef vol          __m256  vfl32x8;
-typedef vol          __m512  vfl32x16;
-typedef vol          __m128d vfl64x2;
-typedef vol          __m256d vfl64x4;
-typedef vol          __m512d vfl64x8;
-typedef vol             char vchar;
-typedef vol          wchar_t vwchar;
-typedef vol          HANDLE  vHANDLE;
-typedef vol          HWND    vHWND;
+#ifdef _WINNT_
+typedef volatile          HANDLE  vHANDLE;
+typedef volatile          HWND    vHWND;
+#endif
+typedef volatile          bool    vbool;
+typedef volatile unsigned char    vBYTE;
+typedef volatile unsigned short   vWORD;
+typedef volatile unsigned long    vDWORD;
+typedef volatile unsigned __int64 vQWORD;
+typedef volatile unsigned __int8  vui8;
+typedef volatile unsigned __int16 vui16;
+typedef volatile unsigned __int32 vui32;
+typedef volatile unsigned __int64 vui64;
+typedef volatile          __m128i vui128;
+typedef volatile          __m256i vui256;
+typedef volatile          __m512i vui512;
+typedef volatile   signed __int8  vsi8;
+typedef volatile   signed __int16 vsi16;
+typedef volatile   signed __int32 vsi32;
+typedef volatile   signed __int64 vsi64;
+typedef volatile          __m128i vsi128;
+typedef volatile          __m256i vsi256;
+typedef volatile          __m512i vsi512;
+typedef volatile       __bfloat16 vfl16;
+typedef volatile          float   vfl32;
+typedef volatile          double  vfl64;
+typedef volatile     long double  vfl80;
+typedef volatile          __m128  vfl32x4;
+typedef volatile          __m256  vfl32x8;
+typedef volatile          __m512  vfl32x16;
+typedef volatile          __m128d vfl64x2;
+typedef volatile          __m256d vfl64x4;
+typedef volatile          __m512d vfl64x8;
+typedef volatile             char vchar;
+typedef volatile          wchar_t vwchar;
 
 // Void pointer types
-typedef void       *               ptr;       // Pointer
-typedef void const *               cptr;      // Pointer to constant
-typedef void vol   *               vptr;      // Pointer to volatile
-typedef void       * const         ptrc;      // Constant pointer
-typedef void const * const         cptrc;     // Constant pointer to constant
-typedef void vol   * const         vptrc;     // Constant pointer to volatile
-typedef void       * vol           ptrv;      // Volatile pointer
-typedef void const * vol           cptrv;     // Volatile pointer to constant
-typedef void vol   * vol           vptrv;     // Volatile pointer to volatile
-typedef void       *       *       ptrptr;    // Pointer to pointer
-typedef void const *       *       cptrptr;   // Pointer to pointer to constant
-typedef void vol   *       *       vptrptr;   // Pointer to pointer to volatile
-typedef void       * const *       ptrcptr;   // Pointer to constant pointer
-typedef void const * const *       cptrcptr;  // Pointer to constant pointer to constant
-typedef void vol   * const *       vptrcptr;  // Pointer to constant pointer to volatile
-typedef void       * vol   *       ptrvptr;   // Pointer to volatile pointer
-typedef void const * vol   *       cptrvptr;  // Pointer to volatile pointer to constant
-typedef void vol   * vol   *       vptrvptr;  // Pointer to volatile pointer to volatile
-typedef void       *       * const ptrptrc;   // Constant pointer to pointer
-typedef void const *       * const cptrptrc;  // Constant pointer to pointer to constant
-typedef void vol   *       * const vptrptrc;  // Constant pointer to pointer to volatile
-typedef void       * const * const ptrcptrc;  // Constant pointer to constant pointer
-typedef void const * const * const cptrcptrc; // Constant pointer to constant pointer to constant
-typedef void vol   * const * const vptrcptrc; // Constant pointer to constant pointer to volatile
-typedef void       * vol   * const ptrvptrc;  // Constant pointer to volatile pointer
-typedef void const * vol   * const cptrvptrc; // Constant pointer to volatile pointer to constant
-typedef void vol   * vol   * const vptrvptrc; // Constant pointer to volatile pointer to volatile
-typedef void       *       * vol   ptrptrv;   // Volatile pointer to pointer
-typedef void const *       * vol   cptrptrv;  // Constant pointer to pointer to constant
-typedef void vol   *       * vol   vptrptrv;  // Volatile pointer to pointer to volatile
-typedef void       * const * vol   ptrcptrv;  // Volatile pointer to constant to pointer
-typedef void const * const * vol   cptrcptrv; // Volatile pointer to constant pointer to constant
-typedef void vol   * const * vol   vptrcptrv; // Volatile pointer to constant pointer to volatile
-typedef void       * vol   * vol   ptrvptrv;  // Volatile pointer to volatile pointer
-typedef void const * vol   * vol   cptrvptrv; // Volatile pointer to volatile pointer to constant
-typedef void vol   * vol   * vol   vptrvptrv; // Volatile pointer to volatile pointer to volatile
+typedef void          *                     ptr;       // Pointer
+typedef void const    *                     cptr;      // Pointer to constant
+typedef void volatile *                     vptr;      // Pointer to volatile
+typedef void          * const               ptrc;      // Constant pointer
+typedef void const    * const               cptrc;     // Constant pointer to constant
+typedef void volatile * const               vptrc;     // Constant pointer to volatile
+typedef void          * volatile            ptrv;      // Volatile pointer
+typedef void const    * volatile            cptrv;     // Volatile pointer to constant
+typedef void volatile * volatile            vptrv;     // Volatile pointer to volatile
+typedef void          *          *          ptrptr;    // Pointer to pointer
+typedef void const    *          *          cptrptr;   // Pointer to pointer to constant
+typedef void volatile *          *          vptrptr;   // Pointer to pointer to volatile
+typedef void          * const    *          ptrcptr;   // Pointer to constant pointer
+typedef void const    * const    *          cptrcptr;  // Pointer to constant pointer to constant
+typedef void volatile * const    *          vptrcptr;  // Pointer to constant pointer to volatile
+typedef void          * volatile *          ptrvptr;   // Pointer to volatile pointer
+typedef void const    * volatile *          cptrvptr;  // Pointer to volatile pointer to constant
+typedef void volatile * volatile *          vptrvptr;  // Pointer to volatile pointer to volatile
+typedef void          *          * const    ptrptrc;   // Constant pointer to pointer
+typedef void const    *          * const    cptrptrc;  // Constant pointer to pointer to constant
+typedef void volatile *          * const    vptrptrc;  // Constant pointer to pointer to volatile
+typedef void          * const    * const    ptrcptrc;  // Constant pointer to constant pointer
+typedef void const    * const    * const    cptrcptrc; // Constant pointer to constant pointer to constant
+typedef void volatile * const    * const    vptrcptrc; // Constant pointer to constant pointer to volatile
+typedef void          * volatile * const    ptrvptrc;  // Constant pointer to volatile pointer
+typedef void const    * volatile * const    cptrvptrc; // Constant pointer to volatile pointer to constant
+typedef void volatile * volatile * const    vptrvptrc; // Constant pointer to volatile pointer to volatile
+typedef void          *          * volatile ptrptrv;   // Volatile pointer to pointer
+typedef void const    *          * volatile cptrptrv;  // Constant pointer to pointer to constant
+typedef void volatile *          * volatile vptrptrv;  // Volatile pointer to pointer to volatile
+typedef void          * const    * volatile ptrcptrv;  // Volatile pointer to constant pointer
+typedef void const    * const    * volatile cptrcptrv; // Volatile pointer to constant pointer to constant
+typedef void volatile * const    * volatile vptrcptrv; // Volatile pointer to constant pointer to volatile
+typedef void          * volatile * volatile ptrvptrv;  // Volatile pointer to volatile pointer
+typedef void const    * volatile * volatile cptrvptrv; // Volatile pointer to volatile pointer to constant
+typedef void volatile * volatile * volatile vptrvptrv; // Volatile pointer to volatile pointer to volatile
 
 // Pointer to types
+#ifdef _FILE_DEFINED
+typedef          FILE     *Fptr;
+#endif
+typedef          bool     *boolptr;
 typedef unsigned char     *bptr;
 typedef unsigned short    *wptr;
 typedef unsigned long     *dwptr;
@@ -231,14 +243,12 @@ typedef         __m256d  **fl64x4ptrptr;
 typedef         __m512d   *fl64x8ptr;
 typedef         __m512d  **fl64x8ptrptr;
 typedef          char     *chptr;
-typedef          char    **stptrptr;
+typedef          char    **chptrptr;
 typedef          wchar_t  *wchptr;
-typedef          wchar_t **wstptrptr;
-#if defined(_FILE_DEFINED)
-typedef          FILE     *Fptr;
-#endif
+typedef          wchar_t **wchptrptr;
 
 // Pointer to constant types
+typedef const          bool     *cboolptr;
 typedef const unsigned char     *cbptr;
 typedef const unsigned short    *cwptr;
 typedef const unsigned long     *cdwptr;
@@ -268,11 +278,41 @@ typedef const         __m128d   *cfl64x2ptr;
 typedef const         __m256d   *cfl64x4ptr;
 typedef const         __m512d   *cfl64x8ptr;
 typedef const          char     *cchptr;
-typedef const          char    **cstptr;
+typedef const          char    **cchptrptr;
 typedef const          wchar_t  *cwchptr;
-typedef const          wchar_t **cwstptr;
+typedef const          wchar_t **cwchptrptr;
+
+// Pointers to constant pointers to constant types
+typedef          bool    const * const * cboolptrcptr;
+typedef unsigned __int8  const * const * cui8ptrcptr;
+typedef unsigned __int16 const * const * cui16ptrcptr;
+typedef unsigned __int32 const * const * cui32ptrcptr;
+typedef unsigned __int64 const * const * cui64ptrcptr;
+typedef          __m128i const * const * cui128ptrcptr;
+typedef          __m256i const * const * cui256ptrcptr;
+typedef          __m512i const * const * cui512ptrcptr;
+typedef   signed __int8  const * const * csi8ptrcptr;
+typedef   signed __int16 const * const * csi16ptrcptr;
+typedef   signed __int32 const * const * csi32ptrcptr;
+typedef   signed __int64 const * const * csi64ptrcptr;
+typedef          __m128i const * const * csi128ptrcptr;
+typedef          __m256i const * const * csi256ptrcptr;
+typedef          __m512i const * const * csi512ptrcptr;
+typedef       __bfloat16 const * const * cfl16ptrcptr;
+typedef          float   const * const * cfl32ptrcptr;
+typedef          double  const * const * cfl64ptrcptr;
+typedef     long double  const * const * cfl80ptrcptr;
+typedef          __m128  const * const * cfl32x4ptrcptr;
+typedef          __m256  const * const * cfl32x8ptrcptr;
+typedef          __m512  const * const * cfl32x16ptrcptr;
+typedef          __m128d const * const * cfl64x2ptrcptr;
+typedef          __m256d const * const * cfl64x4ptrcptr;
+typedef          __m512d const * const * cfl64x8ptrcptr;
+typedef          char    const * const * cchptrcptr;
+typedef          wchar_t const * const * cwchptrcptr;
 
 // Constant pointers to types
+typedef          bool     * const boolptrc;
 typedef unsigned  __int8  * const ui8ptrc;
 typedef unsigned  __int8 ** const ui8ptrptrc;
 typedef unsigned __int16  * const ui16ptrc;
@@ -320,11 +360,12 @@ typedef          __m256d ** const fl64x4ptrptrc;
 typedef          __m512d  * const fl64x8ptrc;
 typedef          __m512d ** const fl64x8ptrptrc;
 typedef             char  * const chptrc;
-typedef             char ** const stptrc;
+typedef             char ** const chptrptrc;
 typedef          wchar_t  * const wchptrc;
-typedef          wchar_t ** const wstptrc;
+typedef          wchar_t ** const wchptrptrc;
 
 // Constant pointers to constant pointers to types
+typedef          bool    * const * const boolptrcptrc;
 typedef unsigned  __int8 * const * const ui8ptrcptrc;
 typedef unsigned __int16 * const * const ui16ptrcptrc;
 typedef unsigned __int32 * const * const ui32ptrcptrc;
@@ -353,6 +394,7 @@ typedef             char * const * const chptrcptrc;
 typedef          wchar_t * const * const wchptrcptrc;
 
 // Constant pointers to constant types
+typedef          bool    const * const cboolptrc;
 typedef unsigned  __int8 const * const cui8ptrc;
 typedef unsigned __int16 const * const cui16ptrc;
 typedef unsigned __int32 const * const cui32ptrc;
@@ -381,6 +423,7 @@ typedef             char const * const cchptrc;
 typedef          wchar_t const * const cwchptrc;
 
 // Constant pointers to constant pointers to constant types
+typedef          bool    const * const * const cboolptrcptrc;
 typedef unsigned  __int8 const * const * const cui8ptrcptrc;
 typedef unsigned __int16 const * const * const cui16ptrcptrc;
 typedef unsigned __int32 const * const * const cui32ptrcptrc;
@@ -409,79 +452,82 @@ typedef             char const * const * const cchptrcptrc;
 typedef          wchar_t const * const * const cwchptrcptrc;
 
 // Pointers to volatile types
-typedef vol unsigned char     *vbptr;
-typedef vol unsigned short    *vwptr;
-typedef vol unsigned long     *vdwptr;
-typedef vol unsigned __int64  *vqwptr;
-typedef vol unsigned __int8   *vui8ptr;
-typedef vol unsigned __int16  *vui16ptr;
-typedef vol unsigned __int32  *vui32ptr;
-typedef vol unsigned __int64  *vui64ptr;
-typedef vol          __m128i  *vui128ptr;
-typedef vol          __m256i  *vui256ptr;
-typedef vol          __m512i  *vui512ptr;
-typedef vol   signed __int8   *vsi8ptr;
-typedef vol   signed __int16  *vsi16ptr;
-typedef vol   signed __int32  *vsi32ptr;
-typedef vol   signed __int64  *vsi64ptr;
-typedef vol          __m128i  *vsi128ptr;
-typedef vol          __m256i  *vsi256ptr;
-typedef vol          __m512i  *vsi512ptr;
-typedef vol       __bfloat16  *vfl16ptr;
-typedef vol          float    *vfl32ptr;
-typedef vol          double   *vfl64ptr;
-typedef vol     long double   *vfl80ptr;
-typedef vol          __m128   *vfl32x4ptr;
-typedef vol          __m256   *vfl32x8ptr;
-typedef vol          __m512   *vfl32x16ptr;
-typedef vol         __m128d   *vfl64x2ptr;
-typedef vol         __m256d   *vfl64x4ptr;
-typedef vol         __m512d   *vfl64x8ptr;
-typedef vol          char     *vchptr;
-typedef vol          char    **vstptr;
-typedef vol          wchar_t  *vwchptr;
-typedef vol          wchar_t **vwstptr;
+typedef volatile          bool     *vboolptr;
+typedef volatile unsigned char     *vbptr;
+typedef volatile unsigned short    *vwptr;
+typedef volatile unsigned long     *vdwptr;
+typedef volatile unsigned __int64  *vqwptr;
+typedef volatile unsigned __int8   *vui8ptr;
+typedef volatile unsigned __int16  *vui16ptr;
+typedef volatile unsigned __int32  *vui32ptr;
+typedef volatile unsigned __int64  *vui64ptr;
+typedef volatile          __m128i  *vui128ptr;
+typedef volatile          __m256i  *vui256ptr;
+typedef volatile          __m512i  *vui512ptr;
+typedef volatile   signed __int8   *vsi8ptr;
+typedef volatile   signed __int16  *vsi16ptr;
+typedef volatile   signed __int32  *vsi32ptr;
+typedef volatile   signed __int64  *vsi64ptr;
+typedef volatile          __m128i  *vsi128ptr;
+typedef volatile          __m256i  *vsi256ptr;
+typedef volatile          __m512i  *vsi512ptr;
+typedef volatile       __bfloat16  *vfl16ptr;
+typedef volatile          float    *vfl32ptr;
+typedef volatile          double   *vfl64ptr;
+typedef volatile     long double   *vfl80ptr;
+typedef volatile          __m128   *vfl32x4ptr;
+typedef volatile          __m256   *vfl32x8ptr;
+typedef volatile          __m512   *vfl32x16ptr;
+typedef volatile         __m128d   *vfl64x2ptr;
+typedef volatile         __m256d   *vfl64x4ptr;
+typedef volatile         __m512d   *vfl64x8ptr;
+typedef volatile          char     *vchptr;
+typedef volatile          char    **vchptrptr;
+typedef volatile          wchar_t  *vwchptr;
+typedef volatile          wchar_t **vwchptrptr;
 
 // Constant pointers to volatile types
-typedef vol unsigned char     * const vbptrc;
-typedef vol unsigned short    * const vwptrc;
-typedef vol unsigned long     * const vdwptrc;
-typedef vol unsigned __int64  * const vqwptrc;
-typedef vol unsigned __int8   * const vui8ptrc;
-typedef vol unsigned __int16  * const vui16ptrc;
-typedef vol unsigned __int32  * const vui32ptrc;
-typedef vol unsigned __int64  * const vui64ptrc;
-typedef vol          __m128i  * const vui128ptrc;
-typedef vol          __m256i  * const vui256ptrc;
-typedef vol          __m512i  * const vui512ptrc;
-typedef vol   signed __int8   * const vsi8ptrc;
-typedef vol   signed __int16  * const vsi16ptrc;
-typedef vol   signed __int32  * const vsi32ptrc;
-typedef vol   signed __int64  * const vsi64ptrc;
-typedef vol          __m128i  * const vsi128ptrc;
-typedef vol          __m256i  * const vsi256ptrc;
-typedef vol          __m512i  * const vsi512ptrc;
-typedef vol       __bfloat16  * const vfl16ptrc;
-typedef vol          float    * const vfl32ptrc;
-typedef vol          double   * const vfl64ptrc;
-typedef vol     long double   * const vfl80ptrc;
-typedef vol          __m128   * const vfl32x4ptrc;
-typedef vol          __m256   * const vfl32x8ptrc;
-typedef vol          __m512   * const vfl32x16ptrc;
-typedef vol         __m128d   * const vfl64x2ptrc;
-typedef vol         __m256d   * const vfl64x4ptrc;
-typedef vol         __m512d   * const vfl64x8ptrc;
-typedef vol          char     * const vchptrc;
-typedef vol          char    ** const vstptrc;
-typedef vol          wchar_t  * const vwchptrc;
-typedef vol          wchar_t ** const vwstptrc;
+typedef volatile          bool     * const vboolptrc;
+typedef volatile unsigned char     * const vbptrc;
+typedef volatile unsigned short    * const vwptrc;
+typedef volatile unsigned long     * const vdwptrc;
+typedef volatile unsigned __int64  * const vqwptrc;
+typedef volatile unsigned __int8   * const vui8ptrc;
+typedef volatile unsigned __int16  * const vui16ptrc;
+typedef volatile unsigned __int32  * const vui32ptrc;
+typedef volatile unsigned __int64  * const vui64ptrc;
+typedef volatile          __m128i  * const vui128ptrc;
+typedef volatile          __m256i  * const vui256ptrc;
+typedef volatile          __m512i  * const vui512ptrc;
+typedef volatile   signed __int8   * const vsi8ptrc;
+typedef volatile   signed __int16  * const vsi16ptrc;
+typedef volatile   signed __int32  * const vsi32ptrc;
+typedef volatile   signed __int64  * const vsi64ptrc;
+typedef volatile          __m128i  * const vsi128ptrc;
+typedef volatile          __m256i  * const vsi256ptrc;
+typedef volatile          __m512i  * const vsi512ptrc;
+typedef volatile       __bfloat16  * const vfl16ptrc;
+typedef volatile          float    * const vfl32ptrc;
+typedef volatile          double   * const vfl64ptrc;
+typedef volatile     long double   * const vfl80ptrc;
+typedef volatile          __m128   * const vfl32x4ptrc;
+typedef volatile          __m256   * const vfl32x8ptrc;
+typedef volatile          __m512   * const vfl32x16ptrc;
+typedef volatile         __m128d   * const vfl64x2ptrc;
+typedef volatile         __m256d   * const vfl64x4ptrc;
+typedef volatile         __m512d   * const vfl64x8ptrc;
+typedef volatile          char     * const vchptrc;
+typedef volatile          char    ** const vchptrptrc;
+typedef volatile          wchar_t  * const vwchptrc;
+typedef volatile          wchar_t ** const vwchptrptrc;
 
 // Function pointer types
 typedef void (*func)(void);
-typedef void (*funcptr)(const void *const);
-typedef void (*funcptr2)(const void *const, const void *const);
-typedef void (*funcptr3)(const void *const, const void *const, const void *const);
-typedef void (*funcptr4)(const void *const, const void *const, const void *const, const void *const);
+typedef void (*funcptr)(cptrc);
+typedef void (*funcptr2)(cptrc, cptrc);
+typedef void (*funcptr3)(cptrc, cptrc, cptrc);
+typedef void (*funcptr4)(cptrc, cptrc, cptrc, cptrc);
+typedef void (*threadfunc)(ptrc);
 
 // Pointer arrays
 struct PTR2 { ptr p0; ptr p1; };
@@ -513,5 +559,5 @@ al4 static const int CHI_SIZE = sizeof(_CHAR_INFO);
 #define defp1a1(dataType, dimension1, dimension2, varName) dataType (*varName[dimension1])[dimension2]
 
 #define refpa(dataType, dimension) (dataType (*)[dimension])
-#define refpa2(dataType, dimension1, dimesnion2) (dataType (*)[dimension1][dimension2])
-#define refp1a1(dataType, dimension1, dimension2) (dataType (*[dimension1])[dimension2])
+#define refpa2(dataType, dimension1, dimension2) (dataType (*)[dimension1][dimension2])
+//#define refp1a1(dataType, dimension1, dimension2) (dataType (*[dimension1])[dimension2])

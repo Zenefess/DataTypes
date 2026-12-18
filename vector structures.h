@@ -1,10 +1,6 @@
 /************************************************************
  * File: vector structures.h            Created: 2022/12/05 *
- *                                Last modified: 2024/06/08 *
- *                                                          *
- * Notes: 2023/04/27: Added constant vector typedefs.       *
- *        2024/04/04: Added support for 24-bit integers.    *
- *        2024/05/18: Added AVX512 support.                 *
+ *                                Last modified: 2026/12/17 *
  *                                                          *
  * MIT license.            Copyright (c) David William Bull *
  ************************************************************/
@@ -529,7 +525,7 @@ union SSE2Du64 {
 
 union SSE2Ds64 {
    __m128i  xmm;
-   VEC2Du64 vector;
+   VEC2Ds64 vector;
    si64     _si64[2];
    struct {
       union { si64 u, x; };
@@ -548,9 +544,9 @@ union SSE2Df32 {
 };
 
 union SSE2Df64 {
-   __m128 xmm;
-   VEC2Dd vector;
-   fl64   _fl64[2];
+   __m128d xmm;
+   VEC2Dd  vector;
+   fl64    _fl64[2];
    struct {
       union { fl64 u, x; };
       union { fl64 v, y; };
@@ -570,7 +566,7 @@ union SSE4Du16 {
 union SSE4Ds16 {
    si16     _si16[4];
    __m64    xmm;
-   VEC4Du16 vector;
+   VEC4Ds16 vector;
    struct {
       union { si16 u, x; };
       union { si16 v, y; };
@@ -613,10 +609,22 @@ union SSE4Df32 {
    };
 };
 
+union SSE8Du16 {
+   __m128i  xmm;
+   VEC4Du16 vector[2];
+   ui16     _ui16[8];
+};
+
+union SSE8Ds16 {
+   __m128i  xmm;
+   VEC4Ds16 vector[2];
+   si16     _si16[8];
+};
+
 union SSE8Df16 {
-   __m128h xmm;
-   VEC8Dh  vector[2];
-   fl16    _fl16[8];
+   __m128bh xmm;
+   VEC8Dh   vector;
+   fl16     _fl16[8];
 };
 
 union SSE16Du8 {
@@ -658,10 +666,10 @@ union AVX4Ds64 {
 };
 
 union AVX4Df64 {
-   __m256 ymm;
-   __m128 xmm[2];
-   VEC4Dd vector;
-   fl64   _fl64[4];
+   __m256d ymm;
+   __m128d xmm[2];
+   VEC4Dd  vector;
+   fl64    _fl64[4];
    struct {
       union { fl64 r, u1, x, x1; };
       union { fl64 g, v1, y, y1; };
@@ -673,7 +681,7 @@ union AVX4Df64 {
 union AVX8Du32 {
    __m256i  ymm;
    __m128i  xmm[2];
-   VEC8Du32 vector[2];
+   VEC8Du32 vector;
    ui32     _ui32[8];
    struct {
       union { VEC4Du32 x, p, f, s; };
@@ -691,8 +699,8 @@ union AVX8Ds32 {
    VEC8Ds32 vector;
    si32     _si32[8];
    struct {
-      union { VEC4Du32 x, p, f, s; };
-      union { VEC4Du32 y, o, u, v, r; };
+      union { VEC4Ds32 x, p, f, s; };
+      union { VEC4Ds32 y, o, u, v, r; };
    };
    struct {
       VEC2Du32 x2, y2, z2, w2;
@@ -766,8 +774,8 @@ union AVX8Du64 {
 
 union AVX8Ds64 {
    __m512i  zmm;
-   __m256i  ymm;
-   __m128i  xmm[2];
+   __m256i  ymm[2];
+   __m128i  xmm[4];
    VEC8Ds64 vector;
    si64     _si64[8];
    struct {
@@ -780,11 +788,11 @@ union AVX8Ds64 {
 };
 
 union AVX8Df64 {
-   __m512 zmm;
-   __m256 ymm[2];
-   __m128 xmm[4];
+   __m512d zmm;
+   __m256d ymm[2];
+   __m128d xmm[4];
    VEC8Dd vector;
-   fl64   _fl64[4];
+   fl64   _fl64[8];
    struct {
       union { VEC4Dd x, p, f, s; };
       union { VEC4Dd y, o, u, v, r; };
@@ -849,7 +857,7 @@ union AVX64Du8 {
    __m512i zmm;
    __m256i ymm[2];
    __m128i xmm[4];
-   VEC4Du8 vector[8];
+   VEC4Du8 vector[16];
    ui8     _ui8[64];
 };
 
@@ -857,7 +865,7 @@ union AVX64Ds8 {
    __m512i zmm;
    __m256i ymm[2];
    __m128i xmm[4];
-   VEC4Ds8 vector[8];
+   VEC4Ds8 vector[16];
    si8     _si8[64];
 };
 
@@ -874,6 +882,25 @@ al64 union AVX512matrix {
    __m128 xmm[4];
    VEC4Df vector[4];
    fl32   fl[16];
+};
+
+al32 union AVXmatrix2 {
+   struct { AVXmatrix view, inverse; };
+   AVXmatrix mat[2];
+   __m256    ymm[2][2];
+   __m128    xmm[2][4];
+   VEC4Df    vector[2][4];
+   fl32      fl[2][16];
+};
+
+al64 union AVX512matrix2 {
+   struct { AVX512matrix view, inverse; };
+   AVX512matrix mat[2];
+   __m512       zmm[2];
+   __m256       ymm[2][2];
+   __m128       xmm[2][4];
+   VEC4Df       vector[2][4];
+   fl32         fl[2][16];
 };
 
 // Constant vector types
@@ -962,92 +989,94 @@ typedef const AVX32Df16 cAVX32Df16;
 typedef const AVX64Du8  cAVX64Du8;
 typedef const AVX64Ds8  cAVX64Ds8;
 
-typedef const AVXmatrix    cAVXmatrix;
-typedef const AVX512matrix cAVX512matrix;
+typedef const AVXmatrix     cAVXmatrix;
+typedef const AVXmatrix2    cAVXmatrix2;
+typedef const AVX512matrix  cAVX512matrix;
+typedef const AVX512matrix2 cAVX512matrix2;
 
 // Volatile vector types
-typedef vol VEC2Du8   vVEC2Du8;
-typedef vol VEC2Ds8   vVEC2Ds8;
-typedef vol VEC2Du16  vVEC2Du16;
-typedef vol VEC2Ds16  vVEC2Ds16;
+typedef volatile VEC2Du8   vVEC2Du8;
+typedef volatile VEC2Ds8   vVEC2Ds8;
+typedef volatile VEC2Du16  vVEC2Du16;
+typedef volatile VEC2Ds16  vVEC2Ds16;
 #ifdef _24BIT_INTEGERS_
-typedef vol VEC2Du24  vVEC2Du24;
-typedef vol VEC2Ds24  vVEC2Ds24;
+typedef volatile VEC2Du24  vVEC2Du24;
+typedef volatile VEC2Ds24  vVEC2Ds24;
 #endif
-typedef vol VEC2Du32  vVEC2Du32;
-typedef vol VEC2Ds32  vVEC2Ds32;
-typedef vol VEC2Du64  vVEC2Du64;
-typedef vol VEC2Ds64  vVEC2Ds64;
-typedef vol VEC2Df    vVEC2Df;
-typedef vol VEC2Dd    vVEC2Dd;
-typedef vol VEC3Du8   vVEC3Du8;
-typedef vol VEC3Ds8   vVEC3Ds8;
-typedef vol VEC3Du16  vVEC3Du16;
-typedef vol VEC3Ds16  vVEC3Ds16;
+typedef volatile VEC2Du32  vVEC2Du32;
+typedef volatile VEC2Ds32  vVEC2Ds32;
+typedef volatile VEC2Du64  vVEC2Du64;
+typedef volatile VEC2Ds64  vVEC2Ds64;
+typedef volatile VEC2Df    vVEC2Df;
+typedef volatile VEC2Dd    vVEC2Dd;
+typedef volatile VEC3Du8   vVEC3Du8;
+typedef volatile VEC3Ds8   vVEC3Ds8;
+typedef volatile VEC3Du16  vVEC3Du16;
+typedef volatile VEC3Ds16  vVEC3Ds16;
 #ifdef _24BIT_INTEGERS_
-typedef vol VEC3Du24  vVEC3Du24;
-typedef vol VEC3Ds24  vVEC3Ds24;
+typedef volatile VEC3Du24  vVEC3Du24;
+typedef volatile VEC3Ds24  vVEC3Ds24;
 #endif
-typedef vol VEC3Du32  vVEC3Du32;
-typedef vol VEC3Ds32  vVEC3Ds32;
-typedef vol VEC3Du64  vVEC3Du64;
-typedef vol VEC3Ds64  vVEC3Ds64;
-typedef vol VEC3Df    vVEC3Df;
-typedef vol VEC3Dd    vVEC3Dd;
-typedef vol VEC4Du8   vVEC4Du8;
-typedef vol VEC4Ds8   vVEC4Ds8;
-typedef vol VEC4Du16  vVEC4Du16;
-typedef vol VEC4Ds16  vVEC4Ds16;
+typedef volatile VEC3Du32  vVEC3Du32;
+typedef volatile VEC3Ds32  vVEC3Ds32;
+typedef volatile VEC3Du64  vVEC3Du64;
+typedef volatile VEC3Ds64  vVEC3Ds64;
+typedef volatile VEC3Df    vVEC3Df;
+typedef volatile VEC3Dd    vVEC3Dd;
+typedef volatile VEC4Du8   vVEC4Du8;
+typedef volatile VEC4Ds8   vVEC4Ds8;
+typedef volatile VEC4Du16  vVEC4Du16;
+typedef volatile VEC4Ds16  vVEC4Ds16;
 #ifdef _24BIT_INTEGERS_
-typedef vol VEC4Du24  vVEC4Du24;
-typedef vol VEC4Ds24  vVEC4Ds24;
+typedef volatile VEC4Du24  vVEC4Du24;
+typedef volatile VEC4Ds24  vVEC4Ds24;
 #endif
-typedef vol VEC4Du32  vVEC4Du32;
-typedef vol VEC4Ds32  vVEC4Ds32;
-typedef vol VEC4Du64  vVEC4Du64;
-typedef vol VEC4Ds64  vVEC4Ds64;
-typedef vol VEC4Df    vVEC4Df;
-typedef vol VEC4Dd    vVEC4Dd;
-typedef vol VEC6Df    vVEC6Df;
-typedef vol VEC6Dd    vVEC6Dd;
-typedef vol VEC8Du32  vVEC8Du32;
-typedef vol VEC8Ds32  vVEC8Ds32;
-typedef vol VEC8Dh    vVEC8Dh;
-typedef vol VEC8Df    vVEC8Df;
-typedef vol VEC8Dd    vVEC8Dd;
-typedef vol VEC16Dh   vVEC16Dh;
+typedef volatile VEC4Du32  vVEC4Du32;
+typedef volatile VEC4Ds32  vVEC4Ds32;
+typedef volatile VEC4Du64  vVEC4Du64;
+typedef volatile VEC4Ds64  vVEC4Ds64;
+typedef volatile VEC4Df    vVEC4Df;
+typedef volatile VEC4Dd    vVEC4Dd;
+typedef volatile VEC6Df    vVEC6Df;
+typedef volatile VEC6Dd    vVEC6Dd;
+typedef volatile VEC8Du32  vVEC8Du32;
+typedef volatile VEC8Ds32  vVEC8Ds32;
+typedef volatile VEC8Dh    vVEC8Dh;
+typedef volatile VEC8Df    vVEC8Df;
+typedef volatile VEC8Dd    vVEC8Dd;
+typedef volatile VEC16Dh   vVEC16Dh;
 
-typedef vol SSE2Du32  vSSE2Du32;
-typedef vol SSE2Ds32  vSSE2Ds32;
-typedef vol SSE2Du64  vSSE2Du64;
-typedef vol SSE2Df32  vSSE2Df32;
-typedef vol SSE2Df64  vSSE2Df64;
-typedef vol SSE4Du32  vSSE4Du32;
-typedef vol SSE4Ds32  vSSE4Ds32;
-typedef vol SSE4Df32  vSSE4Df32;
-typedef vol SSE8Df16  vSSE8Df16;
-typedef vol AVX4Du64  vAVX4Du64;
-typedef vol AVX4Ds64  vAVX4Ds64;
-typedef vol AVX4Df64  vAVX4Df64;
-typedef vol AVX8Du32  vAVX8Du32;
-typedef vol AVX8Ds32  vAVX8Ds32;
-typedef vol AVX8Du64  vAVX8Du64;
-typedef vol AVX8Ds64  vAVX8Ds64;
-typedef vol AVX8Df32  vAVX8Df32;
-typedef vol AVX8Df64  vAVX8Df64;
-typedef vol AVX16Du16 vAVX16Du16;
-typedef vol AVX16Ds16 vAVX16Ds16;
-typedef vol AVX16Du32 vAVX16Du32;
-typedef vol AVX16Ds32 vAVX16Ds32;
-typedef vol AVX16Df16 vAVX16Df16;
-typedef vol AVX16Df32 vAVX16Df32;
-typedef vol AVX32Du8  vAVX32Du8;
-typedef vol AVX32Ds8  vAVX32Ds8;
-typedef vol AVX32Du16 vAVX32Du16;
-typedef vol AVX32Ds16 vAVX32Ds16;
-typedef vol AVX32Df16 vAVX32Df16;
-typedef vol AVX64Du8  vAVX64Du8;
-typedef vol AVX64Ds8  vAVX64Ds8;
+typedef volatile SSE2Du32  vSSE2Du32;
+typedef volatile SSE2Ds32  vSSE2Ds32;
+typedef volatile SSE2Du64  vSSE2Du64;
+typedef volatile SSE2Df32  vSSE2Df32;
+typedef volatile SSE2Df64  vSSE2Df64;
+typedef volatile SSE4Du32  vSSE4Du32;
+typedef volatile SSE4Ds32  vSSE4Ds32;
+typedef volatile SSE4Df32  vSSE4Df32;
+typedef volatile SSE8Df16  vSSE8Df16;
+typedef volatile AVX4Du64  vAVX4Du64;
+typedef volatile AVX4Ds64  vAVX4Ds64;
+typedef volatile AVX4Df64  vAVX4Df64;
+typedef volatile AVX8Du32  vAVX8Du32;
+typedef volatile AVX8Ds32  vAVX8Ds32;
+typedef volatile AVX8Du64  vAVX8Du64;
+typedef volatile AVX8Ds64  vAVX8Ds64;
+typedef volatile AVX8Df32  vAVX8Df32;
+typedef volatile AVX8Df64  vAVX8Df64;
+typedef volatile AVX16Du16 vAVX16Du16;
+typedef volatile AVX16Ds16 vAVX16Ds16;
+typedef volatile AVX16Du32 vAVX16Du32;
+typedef volatile AVX16Ds32 vAVX16Ds32;
+typedef volatile AVX16Df16 vAVX16Df16;
+typedef volatile AVX16Df32 vAVX16Df32;
+typedef volatile AVX32Du8  vAVX32Du8;
+typedef volatile AVX32Ds8  vAVX32Ds8;
+typedef volatile AVX32Du16 vAVX32Du16;
+typedef volatile AVX32Ds16 vAVX32Ds16;
+typedef volatile AVX32Df16 vAVX32Df16;
+typedef volatile AVX64Du8  vAVX64Du8;
+typedef volatile AVX64Ds8  vAVX64Ds8;
 
-typedef vol AVXmatrix    vAVXmatrix;
-typedef vol AVX512matrix vAVX512matrix;
+typedef volatile AVXmatrix    vAVXmatrix;
+typedef volatile AVX512matrix vAVX512matrix;

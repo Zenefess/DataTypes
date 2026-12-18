@@ -1,6 +1,6 @@
 /**********************************************************************
  * File: Fixed-point data types.h                 Created: 2024/05/11 *
- *                                          Last modified: 2024/06/25 *
+ *                                          Last modified: 2026/12/18 *
  *                                                                    *
  * Desc: Provides sizes of 8, 16, 24, and 32 bits. All sizes have     *
  *       support for fixed, normalised, and custom value ranges.      *
@@ -22,76 +22,34 @@
 #include <immintrin.h>
 #include "typedefs.h"
 
-// External _FPDT_DATA_ to be declared in a main .c/.cpp file, required for data types with a user-definable range
+// External __FPDT_DATA__ to be declared in a main .c/.cpp file, required for data types with a user-definable range
 #define fpdtInitCustom __declspec(align(16)) __FPDT_DATA__ __fpdt_data__
 
-// For 2-scalar return values
-typedef
 #ifdef _VECTOR_STRUCTURES_
-SSE2Df32
+typedef SSE2Df32  f32x2;  // For 2-scalar return value
+typedef VEC3Du16  i16x3;  // For 3-scalar return value
+typedef AVX4Du64  i64x4;  // For 32-byte return vaule
+typedef AVX8Df32  f32x8;  // For 32-byte return value
+typedef AVX16Du16 i16x16; // For 32-byte return value
+typedef AVX16Df32 f32x16; // For 64-byte return value
+typedef AVX16Ds32 i32x16; // For 64-byte return value
 #else
-al8 union { struct { fl32 u, v; } struct { fl32 x, y; }; fl32 _fl[2]; }
+typedef al8 union { struct { fl32 u, v; }; struct { fl32 x, y; }; fl32 _fl[2]; }              f32x2;  // For 2-scalar return value
+typedef     union { struct { ui16 x, y, z; }; struct { ui16 r, g, b; }; ui16 _ui[3]; }        i16x3;  // For 3-scalar return value
+typedef     union { csi256 ymm; csi128 xmm[2]; csi64 _si[4]; cui64 _ui[4]; }                  i64x4;  // For 32-byte return value
+typedef     union { fl32x8 ymm; fl32x4 xmm[2]; fl32 _fl[8]; }                                 f32x8;  // For 32-byte return value
+typedef     union { csi256 ymm; csi128 xmm[2]; cui16 _ui[16]; }                               i16x16; // For 32-byte return value
+typedef     union { fl32x16 zmm; fl32x8 ymm[2]; fl32x4 xmm[4]; fl32 _fl[16]; }                f32x16; // For 64-byte return value
+typedef     union { csi512 zmm; csi256 ymm[2]; csi128 xmm[4]; csi32 _si[16]; cui32 _ui[16]; } i32x16; // For 64-byte return value
 #endif
-f32x2;
 
-// For 3-scalar return values
-typedef
-#ifdef _VECTOR_STRUCTURES_
-VEC3Du16
-#else
-union { struct { fs7p8 x, y, z; } struct { fs7p8 r, g, b; }; }
-#endif
-i16x3;
-
-// For 32-byte return values
-typedef
-#ifdef _VECTOR_STRUCTURES_
-AVX8Df32
-#else
-union { fl32x8 ymm; fl32x4 xmm[2]; fl32 _fl[8]; }
-#endif
-f32x8;
-
-typedef
-#ifdef _VECTOR_STRUCTURES_
-AVX16Du16
-#else
-union { csi256 ymm; csi128 xmm[2]; cui16 _u16[16]; }
-#endif
-i16x16;
-
-typedef
-#ifdef _VECTOR_STRUCTURES_
-AVX4Du64
-#else
-union { csi256 ymm; csi128 xmm[2]; cui64 _u64[4]; }
-#endif
-i64x4;
-
-// For 64-byte return values
-typedef
-#ifdef _VECTOR_STRUCTURES_
-AVX16Df32
-#else
-union { fl32x16 zmm; fl32x8 ymm[2]; fl32x4 xmm[4]; fl32 _fl[16]; }
-#endif
-f32x16;
-
-typedef
-#ifdef _VECTOR_STRUCTURES_
-AVX16Ds32
-#else
-union { csi512 zmm; csi256 ymm[2]; csi128 xmm[4]; csi64 _s64[16]; cui64 _u64[16]; }
-#endif
-i32x16;
-
-typedef const f32x2  cf32x2;  // For 2-scalar return values
-typedef const i16x3  ci16x3;  // For 3-scalar return values
-typedef const i64x4  ci64x4;  // For 32-byte packed integer return values
-typedef const f32x8  cf32x8;  // For 32-byte packed floating-point return values
-typedef const i16x16 ci16x16; // For 32-byte packed integer return values
-typedef const i32x16 ci32x16; // For 64-byte packed integer return values
-typedef const f32x16 cf32x16; // For 64-byte packed floating-point return values
+typedef const f32x2  cf32x2;  // For 2-scalar return value
+typedef const i16x3  ci16x3;  // For 3-scalar return value
+typedef const i64x4  ci64x4;  // For 32-byte packed integer return value
+typedef const f32x8  cf32x8;  // For 32-byte packed floating-point return value
+typedef const i16x16 ci16x16; // For 32-byte packed integer return value
+typedef const i32x16 ci32x16; // For 64-byte packed integer return value
+typedef const f32x16 cf32x16; // For 64-byte packed floating-point return value
 
 #define _FIXED_POINT_DATA_TYPES_
 
@@ -103,26 +61,22 @@ typedef const f32x16 cf32x16; // For 64-byte packed floating-point return values
 #endif
 
 #ifdef _FPDT_AVX512_
-
-static cfl32x16 _fpdt_65535div3fx16    = _mm512_set1_ps(21845.0f);
-static cfl32x16 _fpdt_2div65535fx16    = _mm512_set1_ps(3.0f / 65535.0f);
-static cui512   _fpdt_shuffle16sAVX512 = { .m512i_u64 = { 0x00D0C090805040100u, 0x01D1C191815141110u, 0x02D2C292825242120u, 0x03D3C393835343130u, 0, 0, 0, 0 } };
-
+static cfl32x16 _fpdt_65535div3fx16 = _mm512_set1_ps(21845.0f);
+static cfl32x16 _fpdt_3div65535fx16 = _mm512_set1_ps(3.0f / 65535.0f);
 #endif
 
 #ifdef _FPDT_AVX2_
-
 static cfl32x8 _fpdt_65535div3fx8   = _mm256_set1_ps(21845.0f);
 static cfl32x8 _fpdt_rcp255fx8      = _mm256_set1_ps(1.0f / 255.0f);
 static cfl32x8 _fpdt_3div65535fx8   = _mm256_set1_ps(3.0f / 65535.0f);
 static cui256  _fpdt_1x16           = _mm256_set1_epi16(0x01);
 static cui128  _fpdt_shuffle16sAVX0 = { .m128i_u64 = { 0x00D0C090805040100u, 0 } };
 static cui128  _fpdt_shuffle16sAVX1 = { .m128i_u64 = { 0x01D1C191815141110u, 0 } };
-
 #endif
 
 static cfl32x4 _fpdt_32768fx4     = _mm_set_ps1(32768.0f);
 static cfl32x4 _fpdt_65535div2fx4 = _mm_set_ps1(32767.5f);
+static cfl32x4 _fpdt_65535div3fx4 = _mm_set_ps1(21845.0f);
 static cfl32x4 _fpdt_65535fx4     = _mm_set_ps1(65535.0f);
 static cfl32x4 _fpdt_256fx4       = _mm_set_ps1(256.0f);
 static cfl32x4 _fpdt_255fx4       = _mm_set_ps1(255.0f);
@@ -132,6 +86,8 @@ static cfl32x4 _fpdt_rcp256fx4    = _mm_set_ps1(1.0f / 256.0f);
 static cfl32x4 _fpdt_rcp32768fx4  = _mm_set_ps1(1.0f / 32768.0f);
 static cfl32x4 _fpdt_rcp65535fx4  = _mm_set_ps1(1.0f / 65535.0f);
 static cfl32x4 _fpdt_2div65535fx4 = _mm_set_ps1(2.0f / 65535.0f);
+static cfl32x4 _fpdt_3div65535fx4 = _mm_set_ps1(3.0f / 65535.0f);
+static cfl32x4 _fpdt_halffx4       = _mm_set_ps1(0.5f);
 static cui128  _fpdt_1x8          = _mm_set1_epi16(0x01);
 static cui128  _fpdt_shuffle8s    = { .m128i_u64 = { 0x0000000000C080400u, 0 } };
 static cui128  _fpdt_shuffle16s   = { .m128i_u64 = { 0x00D0C090805040100u, 0 } };
@@ -162,6 +118,14 @@ static cfl64 _fpdt_rcp65536   = 1.0 / 65536.0;
 static cfl64 _fpdt_rcp2p32_1  = 1.0 / 4294967295.0;
 static cfl64 _fpdt_rcp2p32    = 1.0 / 4294967296.0;
 static cfl64 _fpdt_2div2p32_1 = 2.0 / 4294967295.0;
+
+// Saturating float-to-fixed conversions: out-of-range input clamps to the limits of the raw type; NaN gives 0
+static inline cui8    _fpdt_sat8(cfl32 value)      { return value >= 255.0f ? ui8(255u) : (value > 0.0f ? ui8(value) : ui8(0u)); }
+static inline cui16   _fpdt_sat16(cfl32 value)     { return value >= 65535.0f ? ui16(65535u) : (value > 0.0f ? ui16(value) : ui16(0u)); }
+static inline cui32   _fpdt_sat24(cfl32 value)     { return value >= 16777215.0f ? 16777215u : (value > 0.0f ? ui32(value) : 0u); }
+static inline cui32   _fpdt_sat32(cfl64 value)     { return value >= 4294967295.0 ? 4294967295u : (value > 0.0 ? ui32(value) : 0u); }
+static inline cfl32x4 _fpdt_sat8x4(cfl32x4 value)  { return _mm_min_ps(_mm_max_ps(value, _mm_setzero_ps()), _fpdt_255fx4); }
+static inline cfl32x4 _fpdt_sat16x4(cfl32x4 value) { return _mm_min_ps(_mm_max_ps(value, _mm_setzero_ps()), _fpdt_65535fx4); }
 
 #ifndef FPDT_NO_CUSTOM
 
@@ -195,11 +159,12 @@ struct fp8n {
 
    ui8 data;
 
-   inline cfp8n toFixed(cfl32 &value) const { return (cfp8n &)ui8((value - __fpdt_data__.origin8) * __fpdt_data__.maxDivRange8); }
+   inline cfp8n toFixed(cfl32 &value) const { return (cfp8n &)_fpdt_sat8((value - __fpdt_data__.origin8) * __fpdt_data__.maxDivRange8); }
    inline cfl32 toFloat(void) const { return fl32(data) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8; };
    inline cfl32 toFloat(cfp8n &value) const { return fl32(value.data) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8; };
-   inline cui8 toFixedMod(cfp8n &value) const { return (value.data - ui8(__fpdt_data__.origin8 * __fpdt_data__.maxDivRange8)); }
-   inline cui8 toFixedMod(cfl32 &value) const { return ui8(value * __fpdt_data__.maxDivRange8); }
+   inline csi32 originRaw(void) const { return si32(__fpdt_data__.origin8 * __fpdt_data__.maxDivRange8); } // Origin in raw units
+   inline cui8 toFixedMod(cfp8n &value) const { return ui8(value.data - originRaw()); }
+   inline cui8 toFixedMod(cfl32 &value) const { return ui8(si32(value * __fpdt_data__.maxDivRange8)); }
 
    fp8n(void) = default;
    fp8n(cfl32 floor, cfl32 ceiling) {
@@ -223,12 +188,10 @@ struct fp8n {
    fp8n(cfl32 value) { data = toFixed(value).data; }
    fp8n(cfl64 value) { data = ui8((value - fl64(__fpdt_data__.origin8)) * (255.0 / fl64(__fpdt_data__.range8))); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return fl32(data) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8; };
 
-   inline cfp8n &operator&(void) const { return *this; }
    inline cfp8n operator~(void) const { return (cfp8n &)~data; }
-   inline cfp8n operator-(void) const { return (cfp8n &)~data; }
+   inline cfp8n operator-(void) const { return (cfp8n &)ui8(si32(-2.0f * __fpdt_data__.origin8 * __fpdt_data__.maxDivRange8) - si32(data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp8n operator++(void) { data++; return *this; }
@@ -250,16 +213,16 @@ struct fp8n {
    inline cbool operator||(cfp8n &value) const { return data || value.data; }
    inline cbool operator&&(cfp8n &value) const { return data && value.data; }
 
-   inline cfp8n operator+(cfp8n &value) const { return (cfp8n &)(data + toFixedMod(value)); }
-   inline cfp8n operator-(cfp8n &value) const { return (cfp8n &)(data - toFixedMod(value)); }
+   inline cfp8n operator+(cfp8n &value) const { return (cfp8n &)ui8(si32(data) + si32(value.data) + originRaw()); }
+   inline cfp8n operator-(cfp8n &value) const { return (cfp8n &)ui8(si32(data) - si32(value.data) - originRaw()); }
    inline cfp8n operator*(cfp8n &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp8n operator/(cfp8n &value) const { return toFixed(toFloat() / toFloat(value)); }
    inline cfp8n operator%(cfp8n &value) const { return (cfp8n &)(data % toFixedMod(value)); }
    inline cfp8n operator&(cfp8n &value) const { return (cfp8n &)(data & value.data); }
    inline cfp8n operator|(cfp8n &value) const { return (cfp8n &)(data | value.data); }
    inline cfp8n operator^(cfp8n &value) const { return (cfp8n &)(data ^ value.data); }
-   inline cfp8n operator+=(cfp8n &value) { return (cfp8n &)(data += toFixedMod(value)); }
-   inline cfp8n operator-=(cfp8n &value) { return (cfp8n &)(data -= toFixedMod(value)); }
+   inline cfp8n operator+=(cfp8n &value) { data = ui8(si32(data) + si32(value.data) + originRaw()); return *this; }
+   inline cfp8n operator-=(cfp8n &value) { data = ui8(si32(data) - si32(value.data) - originRaw()); return *this; }
    inline cfp8n operator*=(cfp8n &value) { return *this = toFixed(toFloat() * toFloat(value)); }
    inline cfp8n operator/=(cfp8n &value) { return *this = toFixed(toFloat() / toFloat(value)); }
    inline cfp8n operator%=(cfp8n &value) { return (cfp8n &)(data %= toFixedMod(value)); }
@@ -269,10 +232,10 @@ struct fp8n {
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value).data; }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value).data; }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value).data; }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value).data; }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value).data; }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value).data; }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value).data; }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value).data; }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value).data; }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value).data; }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value).data; }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value).data; }
 
@@ -300,17 +263,18 @@ struct fp8nx4 {
 
    union { ui32 data32; fp8n data[4]; ui8 data8[4]; };
 
-   inline cfp8n toFixed(cfl32 &value) const { return (cfp8n &)ui8((value - __fpdt_data__.origin8) * __fpdt_data__.maxDivRange8); }
+   inline cfp8n toFixed(cfl32 &value) const { return (cfp8n &)_fpdt_sat8((value - __fpdt_data__.origin8) * __fpdt_data__.maxDivRange8); }
    inline cfp8nx4 toFixed4(cfl32x4 &value) const { return (cfp8nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(_mm_sub_ps(value, _mm_set_ps1(__fpdt_data__.origin8)), _mm_set_ps1(__fpdt_data__.maxDivRange8))), _fpdt_shuffle8s); }
    inline cfl32x4 toFloat4(void) const {
-      return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8));
+      return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8));
    };
    inline cfl32x4 toFloat4(cfp8nx4 &value) const {
-      return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(value.data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8));
+      return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(value.data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8));
    };
+   inline csi32 originRaw(void) const { return si32(__fpdt_data__.origin8 * __fpdt_data__.maxDivRange8); } // Origin in raw units
    inline cfp8nx4 toFixed4Mod(cfp8nx4 &value) const {
       cfp8nx4 temp = (cfp8nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(_mm_set_ps1(__fpdt_data__.origin8), _mm_set_ps1(__fpdt_data__.maxDivRange8))), _fpdt_shuffle8s);
-      return cfp8nx4{ ui8(data8[0] - temp.data8[0]), ui8(data8[1] - temp.data8[1]), ui8(data8[2] - temp.data8[2]), ui8(data8[3] - temp.data8[3]) };
+      return cfp8nx4{ ui8(value.data8[0] - temp.data8[0]), ui8(value.data8[1] - temp.data8[1]), ui8(value.data8[2] - temp.data8[2]), ui8(value.data8[3] - temp.data8[3]) };
    }
    inline cfp8nx4 toFixed4Mod(cfl32x4 &value) const {
       return (cfp8nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _mm_set_ps1(__fpdt_data__.maxDivRange8))), _fpdt_shuffle8s);
@@ -357,12 +321,10 @@ struct fp8nx4 {
       data32 = toFixed4(value).data32;
    }
 
-   operator ptr(void) const { return *this; }
-   operator cfl32x4(void) const { return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8)); }
+   operator cfl32x4(void) const { return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _mm_set_ps1(__fpdt_data__.rangeDivMax8)), _mm_set_ps1(__fpdt_data__.origin8)); }
 
-   inline cfp8nx4 &operator&(void) const { return *this; }
    inline cfp8nx4 operator~(void) const { return (cfp8nx4 &)(data32 ^ 0x0FFFFFFFFu); }
-   inline cfp8nx4 operator-(void) const { return (cfp8nx4 &)(data32 ^ 0x0FFFFFFFFu); }
+   inline cfp8nx4 operator-(void) const { return (cfp8nx4 &)_mm_sub_epi8(_mm_set1_epi8(char(si32(-2.0f * __fpdt_data__.origin8 * __fpdt_data__.maxDivRange8))), _mm_cvtsi32_si128(data32)); }
    inline cbool operator!(void) const { return data32 == 0; }
 
    inline cfp8nx4 operator++(void) { data[0]++; data[1]++; data[2]++; data[3]++; return *this; }
@@ -385,16 +347,16 @@ struct fp8nx4 {
    inline cui8 operator||(cfp8nx4 &value) const { return (data8[0] || value.data8[0]) | ((data8[1] || value.data8[1]) << 1) | ((data8[2] || value.data8[2]) << 2) | ((data8[3] || value.data8[3]) << 3); }
    inline cui8 operator&&(cfp8nx4 &value) const { return (data8[0] && value.data8[0]) | ((data8[1] && value.data8[1]) << 1) | ((data8[2] && value.data8[2]) << 2) | ((data8[3] && value.data8[3]) << 3); }
 
-   inline cfp8nx4 operator+(cfp8nx4 &value) const { return (cfp8nx4 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); }
-   inline cfp8nx4 operator-(cfp8nx4 &value) const { return (cfp8nx4 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); }
+   inline cfp8nx4 operator+(cfp8nx4 &value) const { return (cfp8nx4 &)_mm_add_epi8(_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)), _mm_set1_epi8(char(originRaw()))); }
+   inline cfp8nx4 operator-(cfp8nx4 &value) const { return (cfp8nx4 &)_mm_sub_epi8(_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)), _mm_set1_epi8(char(originRaw()))); }
    inline cfp8nx4 operator*(cfp8nx4 &value) const { return toFixed4(_mm_mul_ps(toFloat4(), toFloat4(value))); }
    inline cfp8nx4 operator/(cfp8nx4 &value) const { return toFixed4(_mm_div_ps(toFloat4(), toFloat4(value))); }
    inline cfp8nx4 operator%(cfp8nx4 &value) const { cfp8nx4 temp = toFixed4Mod(value); return cfp8nx4{ data8[0] % temp.data8[0], data8[1] % temp.data8[1], data8[2] % temp.data8[2], data8[3] % temp.data8[3] }; }
    inline cfp8nx4 operator&(cfp8nx4 &value) const { return (cfp8nx4 &)(data32 & value.data32); }
    inline cfp8nx4 operator|(cfp8nx4 &value) const { return (cfp8nx4 &)(data32 | value.data32); }
    inline cfp8nx4 operator^(cfp8nx4 &value) const { return (cfp8nx4 &)(data32 ^ value.data32); }
-   inline cfp8nx4 operator+=(cfp8nx4 &value) { data32 = (ui32 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); return *this; }
-   inline cfp8nx4 operator-=(cfp8nx4 &value) { data32 = (ui32 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); return *this; }
+   inline cfp8nx4 operator+=(cfp8nx4 &value) { data32 = ui32(_mm_cvtsi128_si32(_mm_add_epi8(_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)), _mm_set1_epi8(char(originRaw()))))); return *this; }
+   inline cfp8nx4 operator-=(cfp8nx4 &value) { data32 = ui32(_mm_cvtsi128_si32(_mm_sub_epi8(_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)), _mm_set1_epi8(char(originRaw()))))); return *this; }
    inline cfp8nx4 operator*=(cfp8nx4 &value) { return *this = toFixed4(_mm_mul_ps(toFloat4(), toFloat4(value))); }
    inline cfp8nx4 operator/=(cfp8nx4 &value) { return *this = toFixed4(_mm_div_ps(toFloat4(), toFloat4(value))); }
    inline cfp8nx4 operator%=(cfp8nx4 &value) { cfp8nx4 temp = toFixed4Mod(value); return cfp8nx4{ data8[0] %= temp.data8[0], data8[1] %= temp.data8[1], data8[2] %= temp.data8[2], data8[3] %= temp.data8[3] }; }
@@ -436,8 +398,8 @@ struct fp8nx4 {
       return (data8[0] && temp.data8[0]) | ((data8[1] && temp.data8[1]) << 1) | ((data8[2] && temp.data8[2]) << 2) | ((data8[3] && temp.data8[3]) << 3);
    }
 
-   inline cfp8nx4 operator+(cfl32x4 &value) const { return (cfp8nx4 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); }
-   inline cfp8nx4 operator-(cfl32x4 &value) const { return (cfp8nx4 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); }
+   inline cfp8nx4 operator+(cfl32x4 &value) const { return (cfp8nx4 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(toFixed4Mod(value).data32)); }
+   inline cfp8nx4 operator-(cfl32x4 &value) const { return (cfp8nx4 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(toFixed4Mod(value).data32)); }
    inline cfp8nx4 operator*(cfl32x4 &value) const { return toFixed4(_mm_mul_ps(toFloat4(), value)); }
    inline cfp8nx4 operator/(cfl32x4 &value) const { return toFixed4(_mm_div_ps(toFloat4(), value)); }
    inline cfp8nx4 operator%(cfl32x4 &value) const {
@@ -447,17 +409,17 @@ struct fp8nx4 {
    inline cfp8nx4 operator&(cfl32x4 &value) const { return (cfp8nx4 &)(data32 & toFixed4(value).data32); }
    inline cfp8nx4 operator|(cfl32x4 &value) const { return (cfp8nx4 &)(data32 | toFixed4(value).data32); }
    inline cfp8nx4 operator^(cfl32x4 &value) const { return (cfp8nx4 &)(data32 ^ toFixed4(value).data32); }
-   inline cfp8nx4 operator+=(cfl32x4 &value) { data32 = (ui32 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); return *this; }
-   inline cfp8nx4 operator-=(cfl32x4 &value) { data32 = (ui32 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); return *this; }
+   inline cfp8nx4 operator+=(cfl32x4 &value) { data32 = ui32(_mm_cvtsi128_si32(_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(toFixed4Mod(value).data32)))); return *this; }
+   inline cfp8nx4 operator-=(cfl32x4 &value) { data32 = ui32(_mm_cvtsi128_si32(_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(toFixed4Mod(value).data32)))); return *this; }
    inline cfp8nx4 operator*=(cfl32x4 &value) { return *this = toFixed4(_mm_mul_ps(toFloat4(), value)); }
    inline cfp8nx4 operator/=(cfl32x4 &value) { return *this = toFixed4(_mm_div_ps(toFloat4(), value)); }
    inline cfp8nx4 operator%=(cfl32x4 &value) {
       cfp8nx4 temp = toFixed4(value);
       return *this = fp8nx4{ data8[0] % temp.data8[0], data8[1] % temp.data8[1], data8[2] % temp.data8[2], data8[3] % temp.data8[3] };
    }
-   inline cfp8nx4 operator&=(cfl32x4 &value) { (cfp8nx4 &)(data32 &= toFixed4(value).data32); }
-   inline cfp8nx4 operator|=(cfl32x4 &value) { (cfp8nx4 &)(data32 |= toFixed4(value).data32); }
-   inline cfp8nx4 operator^=(cfl32x4 &value) { (cfp8nx4 &)(data32 ^= toFixed4(value).data32); }
+   inline cfp8nx4 operator&=(cfl32x4 &value) { data32 &= toFixed4(value).data32; return *this; }
+   inline cfp8nx4 operator|=(cfl32x4 &value) { data32 |= toFixed4(value).data32; return *this; }
+   inline cfp8nx4 operator^=(cfl32x4 &value) { data32 ^= toFixed4(value).data32; return *this; }
 };
 
 // Normalised 16-bit : User-defineable decimal range
@@ -466,11 +428,12 @@ struct fp16n {
 
    ui16 data;
 
-   inline cfp16n toFixed(cfl32 &value) const { return (cfp16n &)ui16((value - __fpdt_data__.origin16) * __fpdt_data__.maxDivRange16); }
+   inline cfp16n toFixed(cfl32 &value) const { return (cfp16n &)_fpdt_sat16((value - __fpdt_data__.origin16) * __fpdt_data__.maxDivRange16); }
    inline cfl32 toFloat(void) const { return fl32(data) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16; };
    inline cfl32 toFloat(cfp16n &value) const { return fl32(value.data) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16; };
-   inline cui16 toFixedMod(cfp16n &value) const { return (value.data - ui16(__fpdt_data__.origin16 * __fpdt_data__.maxDivRange16)); }
-   inline cui16 toFixedMod(cfl32 &value) const { return ui16(value * __fpdt_data__.maxDivRange16); }
+   inline csi32 originRaw(void) const { return si32(__fpdt_data__.origin16 * __fpdt_data__.maxDivRange16); } // Origin in raw units
+   inline cui16 toFixedMod(cfp16n &value) const { return ui16(value.data - originRaw()); }
+   inline cui16 toFixedMod(cfl32 &value) const { return ui16(si32(value * __fpdt_data__.maxDivRange16)); }
 
    fp16n(void) {};
    fp16n(cfl32 floor, cfl32 ceiling) {
@@ -494,12 +457,10 @@ struct fp16n {
    fp16n(cfl32 value) { data = toFixed(value).data; }
    fp16n(cfl64 value) { data = ui16((value - fl64(__fpdt_data__.origin16)) * (65535.0 / fl64(__fpdt_data__.range16))); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return fl32(data) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16; };
 
-   inline cfp16n &operator&(void) const { return *this; }
    inline cfp16n operator~(void) const { return (cfp16n &)~data; }
-   inline cfp16n operator-(void) const { return (cfp16n &)~data; }
+   inline cfp16n operator-(void) const { return (cfp16n &)ui16(si32(-2.0f * __fpdt_data__.origin16 * __fpdt_data__.maxDivRange16) - si32(data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp16n operator++(void) { data++; return *this; }
@@ -507,14 +468,14 @@ struct fp16n {
    inline cfp16n operator--(void) { data--; return *this; }
    inline cfp16n operator--(int) { cui16 temp = data--; return (cfp16n &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp16n operator<<(csi32 &value) const { return (cfp16n &)(data << value); }
    inline cfp16n operator>>(csi32 &value) const { return (cfp16n &)(data >> value); }
@@ -530,16 +491,16 @@ struct fp16n {
    inline cbool operator||(cfp16n &value) const { return data || value.data; }
    inline cbool operator&&(cfp16n &value) const { return data && value.data; }
 
-   inline cfp16n operator+(cfp16n &value) const { return (cfp16n &)(data + toFixedMod(value)); }
-   inline cfp16n operator-(cfp16n &value) const { return (cfp16n &)(data - toFixedMod(value)); }
+   inline cfp16n operator+(cfp16n &value) const { return (cfp16n &)ui16(si32(data) + si32(value.data) + originRaw()); }
+   inline cfp16n operator-(cfp16n &value) const { return (cfp16n &)ui16(si32(data) - si32(value.data) - originRaw()); }
    inline cfp16n operator*(cfp16n &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp16n operator/(cfp16n &value) const { return toFixed(toFloat() / toFloat(value)); }
    inline cfp16n operator%(cfp16n &value) const { return (cfp16n &)(data % toFixedMod(value)); }
    inline cfp16n operator&(cfp16n &value) const { return (cfp16n &)(data & value.data); }
    inline cfp16n operator|(cfp16n &value) const { return (cfp16n &)(data | value.data); }
    inline cfp16n operator^(cfp16n &value) const { return (cfp16n &)(data ^ value.data); }
-   inline cfp16n operator+=(cfp16n &value) { return (cfp16n &)(data += toFixedMod(value)); }
-   inline cfp16n operator-=(cfp16n &value) { return (cfp16n &)(data -= toFixedMod(value)); }
+   inline cfp16n operator+=(cfp16n &value) { data = ui16(si32(data) + si32(value.data) + originRaw()); return *this; }
+   inline cfp16n operator-=(cfp16n &value) { data = ui16(si32(data) - si32(value.data) - originRaw()); return *this; }
    inline cfp16n operator*=(cfp16n &value) { return *this = toFixed(toFloat() * toFloat(value)); }
    inline cfp16n operator/=(cfp16n &value) { return *this = toFixed(toFloat() / toFloat(value)); }
    inline cfp16n operator%=(cfp16n &value) { return (cfp16n &)(data %= toFixedMod(value)); }
@@ -549,10 +510,10 @@ struct fp16n {
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value).data; }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value).data; }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value).data; }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value).data; }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value).data; }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value).data; }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value).data; }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value).data; }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value).data; }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value).data; }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value).data; }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value).data; }
 
@@ -580,19 +541,20 @@ struct fp16nx4 {
 
    union { ui64 data64; fp16n data[4]; ui16 data16[4]; };
 
-   inline cfp16n toFixed(cfl32 &value) const { return (cfp16n &)ui16((value - __fpdt_data__.origin16) * __fpdt_data__.maxDivRange16); }
+   inline cfp16n toFixed(cfl32 &value) const { return (cfp16n &)_fpdt_sat16((value - __fpdt_data__.origin16) * __fpdt_data__.maxDivRange16); }
    inline cfp16nx4 toFixed4(cfl32x4 &value) const {
       return (cfp16nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32( _mm_mul_ps(_mm_sub_ps(value, _mm_set_ps1(__fpdt_data__.origin16)), _mm_set_ps1(__fpdt_data__.maxDivRange16))), _fpdt_shuffle16s);
    }
    inline cfl32x4 toFloat4(void) const {
-      return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16));
+      return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16));
    };
    inline cfl32x4 toFloat4(cfp16nx4 &value) const {
-      return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(value.data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16));
+      return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(value.data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16));
    };
+   inline csi32 originRaw(void) const { return si32(__fpdt_data__.origin16 * __fpdt_data__.maxDivRange16); } // Origin in raw units
    inline cfp16nx4 toFixed4Mod(cfp16nx4 &value) const {
       cfp16nx4 temp = (cfp16nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(_mm_set_ps1(__fpdt_data__.origin16), _mm_set_ps1(__fpdt_data__.maxDivRange16))), _fpdt_shuffle16s);
-      return cfp16nx4{ ui16(data16[0] - temp.data16[0]), ui16(data16[1] - temp.data16[1]), ui16(data16[2] - temp.data16[2]), ui16(data16[3] - temp.data16[3]) };
+      return cfp16nx4{ ui16(value.data16[0] - temp.data16[0]), ui16(value.data16[1] - temp.data16[1]), ui16(value.data16[2] - temp.data16[2]), ui16(value.data16[3] - temp.data16[3]) };
    }
    inline cfp16nx4 toFixed4Mod(cfl32x4 &value) const {
       return (cfp16nx4 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _mm_set_ps1(__fpdt_data__.maxDivRange16))), _fpdt_shuffle16s);
@@ -640,12 +602,10 @@ struct fp16nx4 {
       data64 = toFixed4(value).data64;
    }
 
-   operator ptr(void) const { return *this; }
-   operator cfl32x4(void) const { return _mm_add_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16)); }
+   operator cfl32x4(void) const { return _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _mm_set_ps1(__fpdt_data__.rangeDivMax16)), _mm_set_ps1(__fpdt_data__.origin16)); }
 
-   inline cfp16nx4 &operator&(void) const { return *this; }
    inline cfp16nx4 operator~(void) const { return (cfp16nx4 &)(data64 ^ 0x0FFFFFFFFFFFFFFFFu); }
-   inline cfp16nx4 operator-(void) const { return (cfp16nx4 &)(data64 ^ 0x0FFFFFFFFFFFFFFFFu); }
+   inline cfp16nx4 operator-(void) const { return (cfp16nx4 &)_mm_sub_epi16(_mm_set1_epi16(short(si32(-2.0f * __fpdt_data__.origin16 * __fpdt_data__.maxDivRange16))), _mm_cvtsi64_si128(data64)); }
    inline cbool operator!(void) const { return data64 == 0; }
 
    inline cfp16nx4 operator++(void) { data[0]++; data[1]++; data[2]++; data[3]++; return *this; }
@@ -668,16 +628,16 @@ struct fp16nx4 {
    inline cui8 operator||(cfp16nx4 &value) const { return (data16[0] || value.data16[0]) | ((data16[1] || value.data16[1]) << 1) | ((data16[2] || value.data16[2]) << 2) | ((data16[3] || value.data16[3]) << 3); }
    inline cui8 operator&&(cfp16nx4 &value) const { return (data16[0] && value.data16[0]) | ((data16[1] && value.data16[1]) << 1) | ((data16[2] && value.data16[2]) << 2) | ((data16[3] && value.data16[3]) << 3); }
 
-   inline cfp16nx4 operator+(cfp16nx4 &value) const { return (cfp16nx4 &)_mm_add_epi8(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
-   inline cfp16nx4 operator-(cfp16nx4 &value) const { return (cfp16nx4 &)_mm_sub_epi8(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
+   inline cfp16nx4 operator+(cfp16nx4 &value) const { return (cfp16nx4 &)_mm_add_epi16(_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)), _mm_set1_epi16(short(originRaw()))); }
+   inline cfp16nx4 operator-(cfp16nx4 &value) const { return (cfp16nx4 &)_mm_sub_epi16(_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)), _mm_set1_epi16(short(originRaw()))); }
    inline cfp16nx4 operator*(cfp16nx4 &value) const { return toFixed4(_mm_mul_ps(toFloat4(), toFloat4(value))); }
    inline cfp16nx4 operator/(cfp16nx4 &value) const { return toFixed4(_mm_div_ps(toFloat4(), toFloat4(value))); }
    inline cfp16nx4 operator%(cfp16nx4 &value) const { cfp16nx4 temp = toFixed4Mod(value); return cfp16nx4{ data16[0] % temp.data16[0], data16[1] % temp.data16[1], data16[2] % temp.data16[2], data16[3] % temp.data16[3] }; }
    inline cfp16nx4 operator&(cfp16nx4 &value) const { return (cfp16nx4 &)(data64 & value.data64); }
    inline cfp16nx4 operator|(cfp16nx4 &value) const { return (cfp16nx4 &)(data64 | value.data64); }
    inline cfp16nx4 operator^(cfp16nx4 &value) const { return (cfp16nx4 &)(data64 ^ value.data64); }
-   inline cfp16nx4 operator+=(cfp16nx4 &value) { data64 = (ui64 &)_mm_add_epi8(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
-   inline cfp16nx4 operator-=(cfp16nx4 &value) { data64 = (ui64 &)_mm_sub_epi8(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
+   inline cfp16nx4 operator+=(cfp16nx4 &value) { data64 = ui64(_mm_cvtsi128_si64(_mm_add_epi16(_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)), _mm_set1_epi16(short(originRaw()))))); return *this; }
+   inline cfp16nx4 operator-=(cfp16nx4 &value) { data64 = ui64(_mm_cvtsi128_si64(_mm_sub_epi16(_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)), _mm_set1_epi16(short(originRaw()))))); return *this; }
    inline cfp16nx4 operator*=(cfp16nx4 &value) { return *this = toFixed4(_mm_mul_ps(toFloat4(), toFloat4(value))); }
    inline cfp16nx4 operator/=(cfp16nx4 &value) { return *this = toFixed4(_mm_div_ps(toFloat4(), toFloat4(value))); }
    inline cfp16nx4 operator%=(cfp16nx4 &value) { cfp16nx4 temp = toFixed4Mod(value); return cfp16nx4{ data16[0] %= temp.data16[0], data16[1] %= temp.data16[1], data16[2] %= temp.data16[2], data16[3] %= temp.data16[3] }; }
@@ -719,8 +679,8 @@ struct fp16nx4 {
       return (data16[0] && temp.data16[0]) | ((data16[1] && temp.data16[1]) << 1) | ((data16[2] && temp.data16[2]) << 2) | ((data16[3] && temp.data16[3]) << 3);
    }
 
-   inline cfp16nx4 operator+(cfl32x4 &value) const { return (cfp16nx4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi64(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
-   inline cfp16nx4 operator-(cfl32x4 &value) const { return (cfp16nx4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi64(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
+   inline cfp16nx4 operator+(cfl32x4 &value) const { return (cfp16nx4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(toFixed4Mod(value).data64)); }
+   inline cfp16nx4 operator-(cfl32x4 &value) const { return (cfp16nx4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(toFixed4Mod(value).data64)); }
    inline cfp16nx4 operator*(cfl32x4 &value) const { return toFixed4(_mm_mul_ps(toFloat4(), value)); }
    inline cfp16nx4 operator/(cfl32x4 &value) const { return toFixed4(_mm_div_ps(toFloat4(), value)); }
    inline cfp16nx4 operator%(cfl32x4 &value) const {
@@ -730,17 +690,17 @@ struct fp16nx4 {
    inline cfp16nx4 operator&(cfl32x4 &value) const { return (cfp16nx4 &)(data64 & toFixed4(value).data64); }
    inline cfp16nx4 operator|(cfl32x4 &value) const { return (cfp16nx4 &)(data64 | toFixed4(value).data64); }
    inline cfp16nx4 operator^(cfl32x4 &value) const { return (cfp16nx4 &)(data64 ^ toFixed4(value).data64); }
-   inline cfp16nx4 operator+=(cfl32x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi64(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
-   inline cfp16nx4 operator-=(cfl32x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi64(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
+   inline cfp16nx4 operator+=(cfl32x4 &value) { data64 = ui64(_mm_cvtsi128_si64(_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(toFixed4Mod(value).data64)))); return *this; }
+   inline cfp16nx4 operator-=(cfl32x4 &value) { data64 = ui64(_mm_cvtsi128_si64(_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(toFixed4Mod(value).data64)))); return *this; }
    inline cfp16nx4 operator*=(cfl32x4 &value) { return *this = toFixed4(_mm_mul_ps(toFloat4(), value)); }
    inline cfp16nx4 operator/=(cfl32x4 &value) { return *this = toFixed4(_mm_div_ps(toFloat4(), value)); }
    inline cfp16nx4 operator%=(cfl32x4 &value) {
       cfp16nx4 temp = toFixed4Mod(value);
       return *this = fp16nx4{ data16[0] % temp.data16[0], data16[1] % temp.data16[1], data16[2] % temp.data16[2], data16[3] % temp.data16[3] };
    }
-   inline cfp16nx4 operator&=(cfl32x4 &value) { (cfp16nx4 &)(data64 &= toFixed4(value).data64); }
-   inline cfp16nx4 operator|=(cfl32x4 &value) { (cfp16nx4 &)(data64 |= toFixed4(value).data64); }
-   inline cfp16nx4 operator^=(cfl32x4 &value) { (cfp16nx4 &)(data64 ^= toFixed4(value).data64); }
+   inline cfp16nx4 operator&=(cfl32x4 &value) { data64 &= toFixed4(value).data64; return *this; }
+   inline cfp16nx4 operator|=(cfl32x4 &value) { data64 |= toFixed4(value).data64; return *this; }
+   inline cfp16nx4 operator^=(cfl32x4 &value) { data64 ^= toFixed4(value).data64; return *this; }
 };
 
 #ifdef _24BIT_INTEGERS_
@@ -751,11 +711,12 @@ struct fp24n {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24((value - __fpdt_data__.origin24) * __fpdt_data__.maxDivRange24); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24((value - __fpdt_data__.origin24) * __fpdt_data__.maxDivRange24)); }
    inline cfl32 toFloat(void) const { return fl32(data) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24; };
    inline cfl32 toFloat(cfp24n &value) const { return fl32(value.data) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24; };
-   inline cui24 toFixedMod(cfp24n &value) const { return (value.data - ui24(__fpdt_data__.origin24 * __fpdt_data__.maxDivRange24)); }
-   inline cui24 toFixedMod(cfl32 &value) const { return ui24(value * __fpdt_data__.maxDivRange24); }
+   inline csi32 originRaw(void) const { return si32(__fpdt_data__.origin24 * __fpdt_data__.maxDivRange24); } // Origin in raw units
+   inline cui24 toFixedMod(cfp24n &value) const { return ui24(value.data - originRaw()); }
+   inline cui24 toFixedMod(cfl32 &value) const { return ui24(si32(value * __fpdt_data__.maxDivRange24)); }
 
    fp24n(void) = default;
    fp24n(cfl32 floor, cfl32 ceiling) {
@@ -779,12 +740,10 @@ struct fp24n {
    fp24n(csi32 value) { data = (ui24 &)value; }
    fp24n(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return fl32(data) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24; };
 
-   inline cfp24n &operator&(void) const { return *this; }
    inline cfp24n operator~(void) const { return (cfp24n &)~data; }
-   inline cfp24n operator-(void) const { return (cfp24n &)~data; }
+   inline cfp24n operator-(void) const { return (cfp24n &)ui24(si32(-2.0f * __fpdt_data__.origin24 * __fpdt_data__.maxDivRange24) - si32(ui32(data))); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp24n operator++(void) { data++; return *this; }
@@ -792,14 +751,14 @@ struct fp24n {
    inline cfp24n operator--(void) { data--; return *this; }
    inline cfp24n operator--(int) { cui24 temp = data--; return (cfp24n &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui24 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui24 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui24 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui24 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui24 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == (ui24 &)value; }
+   inline cbool operator!=(csi32 &value) const { return data != (ui24 &)value; }
+   inline cbool operator>=(csi32 &value) const { return data >= (ui24 &)value; }
+   inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
+   inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
+   inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp24n operator<<(csi32 &value) const { return (cfp24n &)(data << value); }
    inline cfp24n operator>>(csi32 &value) const { return (cfp24n &)(data >> value); }
@@ -815,16 +774,16 @@ struct fp24n {
    inline cbool operator||(cfp24n &value) const { return data || value.data; }
    inline cbool operator&&(cfp24n &value) const { return data && value.data; }
 
-   inline cfp24n operator+(cfp24n &value) const { return (cfp24n &)(data + toFixedMod(value)); }
-   inline cfp24n operator-(cfp24n &value) const { return (cfp24n &)(data - toFixedMod(value)); }
+   inline cfp24n operator+(cfp24n &value) const { return (cfp24n &)ui24(si32(ui32(data)) + si32(ui32(value.data)) + originRaw()); }
+   inline cfp24n operator-(cfp24n &value) const { return (cfp24n &)ui24(si32(ui32(data)) - si32(ui32(value.data)) - originRaw()); }
    inline cfp24n operator*(cfp24n &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp24n operator/(cfp24n &value) const { return toFixed(toFloat() / toFloat(value)); }
    inline cfp24n operator%(cfp24n &value) const { return (cfp24n &)(data % toFixedMod(value)); }
    inline cfp24n operator&(cfp24n &value) const { return (cfp24n &)(data & value.data); }
    inline cfp24n operator|(cfp24n &value) const { return (cfp24n &)(data | value.data); }
    inline cfp24n operator^(cfp24n &value) const { return (cfp24n &)(data ^ value.data); }
-   inline cfp24n operator+=(cfp24n &value) { return (cfp24n &)(data += toFixedMod(value)); }
-   inline cfp24n operator-=(cfp24n &value) { return (cfp24n &)(data -= toFixedMod(value)); }
+   inline cfp24n operator+=(cfp24n &value) { data = ui24(si32(ui32(data)) + si32(ui32(value.data)) + originRaw()); return *this; }
+   inline cfp24n operator-=(cfp24n &value) { data = ui24(si32(ui32(data)) - si32(ui32(value.data)) - originRaw()); return *this; }
    inline cfp24n operator*=(cfp24n &value) { return *this = toFixed(toFloat() * toFloat(value)); }
    inline cfp24n operator/=(cfp24n &value) { return *this = toFixed(toFloat() / toFloat(value)); }
    inline cfp24n operator%=(cfp24n &value) { return (cfp24n &)(data %= toFixedMod(value)); }
@@ -834,10 +793,10 @@ struct fp24n {
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 
@@ -867,24 +826,25 @@ struct fp32n {
 
    ui32 data;
 
-   inline cui32 toFixed(cfl64 &value) const { return ui32((value - __fpdt_data__.origin32) * __fpdt_data__.maxDivRange32); }
+   inline cui32 toFixed(cfl64 &value) const { return _fpdt_sat32((value - __fpdt_data__.origin32) * __fpdt_data__.maxDivRange32); }
    inline cfl64 toFloat(void) const { return fl64(data) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32; };
    inline cfl64 toFloat(cfp32n &value) const { return fl64(value.data) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32; };
-   inline cui32 toFixedMod(cfp32n &value) const { return (value.data - ui32(__fpdt_data__.origin32 * __fpdt_data__.maxDivRange32)); }
-   inline cui32 toFixedMod(cfl64 &value) const { return ui32(value * __fpdt_data__.maxDivRange32); }
+   inline csi64 originRaw(void) const { return si64(__fpdt_data__.origin32 * __fpdt_data__.maxDivRange32); } // Origin in raw units
+   inline cui32 toFixedMod(cfp32n &value) const { return ui32(value.data - originRaw()); }
+   inline cui32 toFixedMod(cfl64 &value) const { return ui32(si64(value * __fpdt_data__.maxDivRange32)); }
 
    fp32n(void) = default;
    fp32n(cfl64 floor, cfl64 ceiling) {
       __fpdt_data__.origin32      = floor;
       __fpdt_data__.range32       = ceiling - floor;
-      __fpdt_data__.maxDivRange32 = 4294967296.0 / __fpdt_data__.range32;
-      __fpdt_data__.rangeDivMax32 = __fpdt_data__.range32 / 4294967296.0;
+      __fpdt_data__.maxDivRange32 = 4294967295.0 / __fpdt_data__.range32;
+      __fpdt_data__.rangeDivMax32 = __fpdt_data__.range32 / 4294967295.0;
    };
    fp32n(cfl64 value, cfl64 floor, cfl64 ceiling) {
       __fpdt_data__.origin32      = floor;
       __fpdt_data__.range32       = ceiling - floor;
-      __fpdt_data__.maxDivRange32 = 4294967296.0 / __fpdt_data__.range32;
-      __fpdt_data__.rangeDivMax32 = __fpdt_data__.range32 / 4294967296.0;
+      __fpdt_data__.maxDivRange32 = 4294967295.0 / __fpdt_data__.range32;
+      __fpdt_data__.rangeDivMax32 = __fpdt_data__.range32 / 4294967295.0;
 
       data = ui32((value - floor) * __fpdt_data__.maxDivRange32);
    };
@@ -897,12 +857,10 @@ struct fp32n {
    fp32n(csi32 value) { data = (ui32 &)value; }
    fp32n(cfl64 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl64(void) const { return fl64(data) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32; };
 
-   inline cfp32n &operator&(void) const { return *this; }
    inline cfp32n operator~(void) const { return (cfp32n &)~data; }
-   inline cfp32n operator-(void) const { return (cfp32n &)~data; }
+   inline cfp32n operator-(void) const { return (cfp32n &)ui32(si64(-2.0 * __fpdt_data__.origin32 * __fpdt_data__.maxDivRange32) - si64(data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp32n operator++(void) { data++; return *this; }
@@ -910,14 +868,14 @@ struct fp32n {
    inline cfp32n operator--(void) { data--; return *this; }
    inline cfp32n operator--(int) { cui32 temp = data--; return (cfp32n &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui32 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui32 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui32 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui32 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui32 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui32 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui32 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == (ui32 &)value; }
+   inline cbool operator!=(csi32 &value) const { return data != (ui32 &)value; }
+   inline cbool operator>=(csi32 &value) const { return data >= (ui32 &)value; }
+   inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)value; }
+   inline cbool operator>(csi32 &value) const { return data > (ui32 &)value; }
+   inline cbool operator<(csi32 &value) const { return data < (ui32 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp32n operator<<(csi32 &value) const { return (cfp32n &)(data << value); }
    inline cfp32n operator>>(csi32 &value) const { return (cfp32n &)(data >> value); }
@@ -933,16 +891,16 @@ struct fp32n {
    inline cbool operator||(cfp32n &value) const { return data || value.data; }
    inline cbool operator&&(cfp32n &value) const { return data && value.data; }
 
-   inline cfp32n operator+(cfp32n &value) const { return (cfp32n &)(data + toFixedMod(value)); }
-   inline cfp32n operator-(cfp32n &value) const { return (cfp32n &)(data - toFixedMod(value)); }
+   inline cfp32n operator+(cfp32n &value) const { return (cfp32n &)ui32(si64(data) + si64(value.data) + originRaw()); }
+   inline cfp32n operator-(cfp32n &value) const { return (cfp32n &)ui32(si64(data) - si64(value.data) - originRaw()); }
    inline cfp32n operator*(cfp32n &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp32n operator/(cfp32n &value) const { return toFixed(toFloat() / toFloat(value)); }
    inline cfp32n operator%(cfp32n &value) const { return (cfp32n &)(data % toFixedMod(value)); }
    inline cfp32n operator&(cfp32n &value) const { return (cfp32n &)(data & value.data); }
    inline cfp32n operator|(cfp32n &value) const { return (cfp32n &)(data | value.data); }
    inline cfp32n operator^(cfp32n &value) const { return (cfp32n &)(data ^ value.data); }
-   inline cfp32n operator+=(cfp32n &value) { return (cfp32n &)(data += toFixedMod(value)); }
-   inline cfp32n operator-=(cfp32n &value) { return (cfp32n &)(data -= toFixedMod(value)); }
+   inline cfp32n operator+=(cfp32n &value) { data = ui32(si64(data) + si64(value.data) + originRaw()); return *this; }
+   inline cfp32n operator-=(cfp32n &value) { data = ui32(si64(data) - si64(value.data) - originRaw()); return *this; }
    inline cfp32n operator*=(cfp32n &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfp32n operator/=(cfp32n &value) { return data = toFixed(toFloat() / toFloat(value)); }
    inline cfp32n operator%=(cfp32n &value) { return (cfp32n &)(data %= toFixedMod(value)); }
@@ -952,10 +910,10 @@ struct fp32n {
 
    inline cbool operator==(cfl64 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl64 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl64 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl64 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl64 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl64 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl64 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl64 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl64 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl64 &value) const { return data && toFixed(value); }
 
@@ -985,30 +943,28 @@ struct f0p8 {
 
    ui8 data;
 
-   inline cui8 toFixed(cfl32 &value) const { return ui8(value * 256.0f); }
+   inline cui8 toFixed(cfl32 &value) const { return _fpdt_sat8(value * 256.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp256f; }
    inline cfl32 toFloat(cf0p8 &value) const { return fl32(value.data) * _fpdt_rcp256f; }
 
    f0p8(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f0p8(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f0p8(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f0p8(const fp8n value) { data = toFixed(fl32(value)); }
+   f0p8(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f0p8(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f0p8(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f0p8(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f0p8(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f0p8(cui8 value) { data = value; }
    f0p8(csi32 value) { data = (ui8 &)value; }
    f0p8(csi64 value) { data = (ui8 &)value; }
    f0p8(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp256f; }
 
-   inline cf0p8 &operator&(void) const { return *this; }
    inline cf0p8 operator~(void) const { return (cf0p8 &)~data; }
-   inline cf0p8 operator-(void) const { return (cf0p8 &)~data; }
+   inline cf0p8 operator-(void) const { return f0p8(ui8(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf0p8 operator++(void) { data++; return *this; }
@@ -1016,14 +972,14 @@ struct f0p8 {
    inline cf0p8 operator--(void) { data--; return *this; }
    inline cf0p8 operator--(int) { cui8 temp = data--; return (cf0p8 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui8 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui8 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui8 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui8 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui8 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui8 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui8 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui8 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui8(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui8(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui8(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui8(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui8(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui8(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf0p8 operator<<(csi32 &value) const { return (cf0p8 &)(data << value); }
    inline cf0p8 operator>>(csi32 &value) const { return (cf0p8 &)(data >> value); }
@@ -1060,7 +1016,7 @@ struct f0p8 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf0p8 operator%(cfl32 &value) const { return (cf0p8 &)(data % toFixed(value)); }
+   inline cf0p8 operator%(cfl32 &value) const { cui8 temp = toFixed(value); return temp ? (cf0p8 &)(data % temp) : *this; }
    inline cf0p8 operator&(cfl32 &value) const { return (cf0p8 &)(data & toFixed(value)); }
    inline cf0p8 operator|(cfl32 &value) const { return (cf0p8 &)(data | toFixed(value)); }
    inline cf0p8 operator^(cfl32 &value) const { return (cf0p8 &)(data ^ toFixed(value)); }
@@ -1068,17 +1024,17 @@ struct f0p8 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf0p8 operator%=(cfl32 &value) { return (cf0p8 &)(data %= toFixed(value)); }
+   inline cf0p8 operator%=(cfl32 &value) { cui8 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf0p8 operator&=(cfl32 &value) { return (cf0p8 &)(data &= toFixed(value)); }
    inline cf0p8 operator|=(cfl32 &value) { return (cf0p8 &)(data |= toFixed(value)); }
    inline cf0p8 operator^=(cfl32 &value) { return (cf0p8 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1089,30 +1045,28 @@ struct f1p7 {
 
    ui8 data;
 
-   inline cui8 toFixed(cfl32 &value) const { return ui8(value * 128.0f); }
+   inline cui8 toFixed(cfl32 &value) const { return _fpdt_sat8(value * 128.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp128f; }
    inline cfl32 toFloat(cf1p7 &value) const { return fl32(value.data) * _fpdt_rcp128f; }
 
    f1p7(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f1p7(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f1p7(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f1p7(const fp8n value) { data = toFixed(fl32(value)); }
+   f1p7(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f1p7(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f1p7(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f1p7(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f1p7(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f1p7(cui8 value) { data = value; }
    f1p7(csi32 value) { data = (ui8 &)value; }
    f1p7(csi64 value) { data = (ui8 &)value; }
    f1p7(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp128f; }
 
-   inline cf1p7 &operator&(void) const { return *this; }
    inline cf1p7 operator~(void) const { return (cf1p7 &)~data; }
-   inline cf1p7 operator-(void) const { return (cf1p7 &)~data; }
+   inline cf1p7 operator-(void) const { return f1p7(ui8(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf1p7 operator++(void) { data++; return *this; }
@@ -1120,14 +1074,14 @@ struct f1p7 {
    inline cf1p7 operator--(void) { data--; return *this; }
    inline cf1p7 operator--(int) { cui8 temp = data--; return (cf1p7 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui8 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui8 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui8 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui8 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui8 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui8 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui8 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui8 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui8(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui8(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui8(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui8(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui8(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui8(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf1p7 operator<<(csi32 &value) const { return (cf1p7 &)(data << value); }
    inline cf1p7 operator>>(csi32 &value) const { return (cf1p7 &)(data >> value); }
@@ -1164,7 +1118,7 @@ struct f1p7 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf1p7 operator%(cfl32 &value) const { return (cf1p7 &)(data % toFixed(value)); }
+   inline cf1p7 operator%(cfl32 &value) const { cui8 temp = toFixed(value); return temp ? (cf1p7 &)(data % temp) : *this; }
    inline cf1p7 operator&(cfl32 &value) const { return (cf1p7 &)(data & toFixed(value)); }
    inline cf1p7 operator|(cfl32 &value) const { return (cf1p7 &)(data | toFixed(value)); }
    inline cf1p7 operator^(cfl32 &value) const { return (cf1p7 &)(data ^ toFixed(value)); }
@@ -1172,17 +1126,17 @@ struct f1p7 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf1p7 operator%=(cfl32 &value) { return (cf1p7 &)(data %= toFixed(value)); }
+   inline cf1p7 operator%=(cfl32 &value) { cui8 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf1p7 operator&=(cfl32 &value) { return (cf1p7 &)(data &= toFixed(value)); }
    inline cf1p7 operator|=(cfl32 &value) { return (cf1p7 &)(data |= toFixed(value)); }
    inline cf1p7 operator^=(cfl32 &value) { return (cf1p7 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1193,30 +1147,28 @@ struct f4p4 {
 
    ui8 data;
 
-   inline cui8 toFixed(cfl32 &value) const { return ui8(value * 16.0f); }
+   inline cui8 toFixed(cfl32 &value) const { return _fpdt_sat8(value * 16.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp16f; }
    inline cfl32 toFloat(cf4p4 &value) const { return fl32(value.data) * _fpdt_rcp16f; }
 
    f4p4(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f4p4(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f4p4(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f4p4(const fp8n value) { data = toFixed(fl32(value)); }
+   f4p4(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f4p4(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f4p4(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f4p4(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f4p4(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f4p4(cui8 value) { data = value; }
    f4p4(csi32 value) { data = (ui8 &)value; }
    f4p4(csi64 value) { data = (ui8 &)value; }
    f4p4(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp16f; }
 
-   inline cf4p4 &operator&(void) const { return *this; }
    inline cf4p4 operator~(void) const { return (cf4p4 &)~data; }
-   inline cf4p4 operator-(void) const { return (cf4p4 &)~data; }
+   inline cf4p4 operator-(void) const { return f4p4(ui8(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf4p4 operator++(void) { data++; return *this; }
@@ -1224,14 +1176,14 @@ struct f4p4 {
    inline cf4p4 operator--(void) { data--; return *this; }
    inline cf4p4 operator--(int) { cui8 temp = data--; return (cf4p4 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui8 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui8 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui8 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui8 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui8 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui8 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui8 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui8 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui8(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui8(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui8(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui8(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui8(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui8(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf4p4 operator<<(csi32 &value) const { return (cf4p4 &)(data << value); }
    inline cf4p4 operator>>(csi32 &value) const { return (cf4p4 &)(data >> value); }
@@ -1268,7 +1220,7 @@ struct f4p4 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf4p4 operator%(cfl32 &value) const { return (cf4p4 &)(data % toFixed(value)); }
+   inline cf4p4 operator%(cfl32 &value) const { cui8 temp = toFixed(value); return temp ? (cf4p4 &)(data % temp) : *this; }
    inline cf4p4 operator&(cfl32 &value) const { return (cf4p4 &)(data & toFixed(value)); }
    inline cf4p4 operator|(cfl32 &value) const { return (cf4p4 &)(data | toFixed(value)); }
    inline cf4p4 operator^(cfl32 &value) const { return (cf4p4 &)(data ^ toFixed(value)); }
@@ -1276,17 +1228,17 @@ struct f4p4 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf4p4 operator%=(cfl32 &value) { return (cf4p4 &)(data %= toFixed(value)); }
+   inline cf4p4 operator%=(cfl32 &value) { cui8 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf4p4 operator&=(cfl32 &value) { return (cf4p4 &)(data &= toFixed(value)); }
    inline cf4p4 operator|=(cfl32 &value) { return (cf4p4 &)(data |= toFixed(value)); }
    inline cf4p4 operator^=(cfl32 &value) { return (cf4p4 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1297,30 +1249,28 @@ struct fp8n0_1 {
 
    ui8 data;
 
-   inline cui8 toFixed(cfl32 &value) const { return ui8(value * 255.0f); }
+   inline cui8 toFixed(cfl32 &value) const { return _fpdt_sat8(value * 255.0f + 0.5f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp255f; }
    inline cfl32 toFloat(cfp8n0_1 &value) const { return fl32(value.data) * _fpdt_rcp255f; }
 
    fp8n0_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp8n0_1(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp8n0_1(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp8n0_1(const fp8n value) { data = toFixed(fl32(value)); }
+   fp8n0_1(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp8n0_1(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp8n0_1(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp8n0_1(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp8n0_1(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp8n0_1(cui8 value) { data = value; }
    fp8n0_1(csi32 value) { data = (ui8 &)value; }
    fp8n0_1(csi64 value) { data = (ui8 &)value; }
    fp8n0_1(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp255f; }
 
-   inline cfp8n0_1 &operator&(void) const { return *this; }
    inline cfp8n0_1 operator~(void) const { return (cfp8n0_1 &)~data; }
-   inline cfp8n0_1 operator-(void) const { return (cfp8n0_1 &)~data; }
+   inline cfp8n0_1 operator-(void) const = delete; // Negative values are not representable
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp8n0_1 operator++(void) { data++; return *this; }
@@ -1328,14 +1278,14 @@ struct fp8n0_1 {
    inline cfp8n0_1 operator--(void) { data--; return *this; }
    inline cfp8n0_1 operator--(int) { cui8 temp = data--; return (cfp8n0_1 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui8 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui8 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui8 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui8 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui8 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui8 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui8 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui8 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui8(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui8(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui8(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui8(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui8(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui8(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp8n0_1 operator<<(csi32 &value) const { return (cfp8n0_1 &)(data << value); }
    inline cfp8n0_1 operator>>(csi32 &value) const { return (cfp8n0_1 &)(data >> value); }
@@ -1372,7 +1322,7 @@ struct fp8n0_1 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp8n0_1 operator%(cfl32 &value) const { return (cfp8n0_1 &)(data % toFixed(value)); }
+   inline cfp8n0_1 operator%(cfl32 &value) const { cui8 temp = toFixed(value); return temp ? (cfp8n0_1 &)(data % temp) : *this; }
    inline cfp8n0_1 operator&(cfl32 &value) const { return (cfp8n0_1 &)(data & toFixed(value)); }
    inline cfp8n0_1 operator|(cfl32 &value) const { return (cfp8n0_1 &)(data | toFixed(value)); }
    inline cfp8n0_1 operator^(cfl32 &value) const { return (cfp8n0_1 &)(data ^ toFixed(value)); }
@@ -1380,17 +1330,17 @@ struct fp8n0_1 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp8n0_1 operator%=(cfl32 &value) { return (cfp8n0_1 &)(data %= toFixed(value)); }
+   inline cfp8n0_1 operator%=(cfl32 &value) { cui8 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp8n0_1 operator&=(cfl32 &value) { return (cfp8n0_1 &)(data &= toFixed(value)); }
    inline cfp8n0_1 operator|=(cfl32 &value) { return (cfp8n0_1 &)(data |= toFixed(value)); }
    inline cfp8n0_1 operator^=(cfl32 &value) { return (cfp8n0_1 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1402,24 +1352,23 @@ struct fp8n0_1x4 {
    union { ui32 data32; fp8n0_1 data[4]; ui8 data8[4]; };
 
    fp8n0_1x4(void) = default;
-   fp8n0_1x4(fp8n0_1 value, cui8 index) { data[index] = value; }
-   fp8n0_1x4(cui8 value, cui8 index) { data8[index] = value; }
-   fp8n0_1x4(cfl32 value, cui8 index) { data8[index] = ui8(value * 255.0f); }
+   fp8n0_1x4(fp8n0_1 value, cui8 index) { data32 = 0; data[index & 3] = value; }
+   fp8n0_1x4(cui8 value, cui8 index) { data32 = 0; data8[index & 3] = value; }
+   fp8n0_1x4(cfl32 value, cui8 index) { data32 = 0; data8[index & 3] = _fpdt_sat8(value * 255.0f + 0.5f); }
    fp8n0_1x4(cfp8n0_1 (&value)[4]) { data32 = (ui32 &)value[0]; }
    fp8n0_1x4(cui8 (&value)[4]) { data32 = (ui32 &)value[0]; }
    fp8n0_1x4(cfp8n0_1 value) { data[0] = data[1] = data[2] = data[3] = value; }
    fp8n0_1x4(cui8 value) { data8[0] = data8[1] = data8[2] = data8[3] = value; }
    fp8n0_1x4(cui32 value) { data32 = value; }
-   fp8n0_1x4(cfl32 value) { cui8 temp = ui8(value * 255.0f); data8[0] = data8[1] = data8[2] = data8[3] = temp; }
+   fp8n0_1x4(cfl32 value) { cui8 temp = _fpdt_sat8(value * 255.0f + 0.5f); data8[0] = data8[1] = data8[2] = data8[3] = temp; }
    fp8n0_1x4(cui8 value0, cui8 value1, cui8 value2, cui8 value3) { data8[0] = value0; data8[1] = value1; data8[2] = value2; data8[3] = value3; }
-   fp8n0_1x4(cfl32x4 value) { data32 = (ui32 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_shuffle8s); }
+   fp8n0_1x4(cfl32x4 value) { data32 = ui32(_mm_cvtsi128_si32(_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_add_ps(_fpdt_sat8x4(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_halffx4)), _fpdt_shuffle8s))); }
 #ifdef _VECTOR_STRUCTURES_
-   fp8n0_1x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data32 = (ui32 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(temp.xmm, _fpdt_255fx4)), _fpdt_shuffle8s); }
-   fp8n0_1x4(cSSE4Df32 value) { data32 = (ui32 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm, _fpdt_255fx4)), _fpdt_shuffle8s); }
+   fp8n0_1x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data32 = ui32(_mm_cvtsi128_si32(_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_add_ps(_fpdt_sat8x4(_mm_mul_ps(temp.xmm, _fpdt_255fx4)), _fpdt_halffx4)), _fpdt_shuffle8s))); }
+   fp8n0_1x4(cSSE4Df32 value) { data32 = ui32(_mm_cvtsi128_si32(_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_add_ps(_fpdt_sat8x4(_mm_mul_ps(value.xmm, _fpdt_255fx4)), _fpdt_halffx4)), _fpdt_shuffle8s))); }
 #endif
 
-   operator ptr(void) const { return *this; }
-   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _fpdt_rcp255fx4); }
+   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(data32))), _fpdt_rcp255fx4); }
 
    inline cfp8n0_1x4 operator<<(csi32 &value) const { return fp8n0_1x4{ ui8(data8[0] << value), ui8(data8[1] << value), ui8(data8[2] << value), ui8(data8[3] << value) }; }
    inline cfp8n0_1x4 operator>>(csi32 &value) const { return fp8n0_1x4{ ui8(data8[0] >> value), ui8(data8[1] >> value), ui8(data8[2] >> value), ui8(data8[3] >> value) }; }
@@ -1436,10 +1385,10 @@ struct fp8n0_1x4 {
    inline cfp8n0_1x4 operator+=(cfp8n0_1x4 &value) { data32 = (ui32 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); return *this; }
    inline cfp8n0_1x4 operator-=(cfp8n0_1x4 &value) { data32 = (ui32 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_cvtsi32_si128(value.data32)); return *this; }
 
-   inline cfp8n0_1x4 operator+(cfl32x4 &value) const { return (cfp8n0_1x4 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); }
-   inline cfp8n0_1x4 operator-(cfl32x4 &value) const { return (cfp8n0_1x4 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); }
-   inline cfp8n0_1x4 operator+=(cfl32x4 &value) { data32 = (ui32 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); return *this; }
-   inline cfp8n0_1x4 operator-=(cfl32x4 &value) { data32 = (ui32 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle8s)); return *this; }
+   inline cfp8n0_1x4 operator+(cfl32x4 &value) const { return (cfp8n0_1x4 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvtps_epi32(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_shuffle8s)); }
+   inline cfp8n0_1x4 operator-(cfl32x4 &value) const { return (cfp8n0_1x4 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvtps_epi32(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_shuffle8s)); }
+   inline cfp8n0_1x4 operator+=(cfl32x4 &value) { data32 = (ui32 &)_mm_add_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvtps_epi32(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_shuffle8s)); return *this; }
+   inline cfp8n0_1x4 operator-=(cfl32x4 &value) { data32 = (ui32 &)_mm_sub_epi8(_mm_cvtsi32_si128(data32), _mm_shuffle_epi8(_mm_cvtps_epi32(_mm_mul_ps(value, _fpdt_255fx4)), _fpdt_shuffle8s)); return *this; }
 };
 
 // 16-bit, 0.16 : Decimal range of 0.0~0.9999847412109375
@@ -1448,30 +1397,28 @@ struct f0p16 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 65536.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 65536.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp65536f; }
    inline cfl32 toFloat(cf0p16 &value) const { return fl32(value.data) * _fpdt_rcp65536f; }
 
    f0p16(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f0p16(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f0p16(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f0p16(const fp8n value) { data = toFixed(fl32(value)); }
+   f0p16(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f0p16(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f0p16(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f0p16(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f0p16(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f0p16(cui16 value) { data = value; }
    f0p16(csi32 value) { data = (ui16 &)value; }
    f0p16(csi64 value) { data = (ui16 &)value; }
    f0p16(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp65536f; }
 
-   inline cf0p16 &operator&(void) const { return *this; }
    inline cf0p16 operator~(void) const { return (cf0p16 &)~data; }
-   inline cf0p16 operator-(void) const { return (cf0p16 &)~data; }
+   inline cf0p16 operator-(void) const { return f0p16(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf0p16 operator++(void) { data++; return *this; }
@@ -1479,14 +1426,14 @@ struct f0p16 {
    inline cf0p16 operator--(void) { data--; return *this; }
    inline cf0p16 operator--(int) { cui16 temp = data--; return (cf0p16 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf0p16 operator<<(csi32 &value) const { return (cf0p16 &)(data << value); }
    inline cf0p16 operator>>(csi32 &value) const { return (cf0p16 &)(data >> value); }
@@ -1523,7 +1470,7 @@ struct f0p16 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf0p16 operator%(cfl32 &value) const { return (cf0p16 &)(data % toFixed(value)); }
+   inline cf0p16 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cf0p16 &)(data % temp) : *this; }
    inline cf0p16 operator&(cfl32 &value) const { return (cf0p16 &)(data & toFixed(value)); }
    inline cf0p16 operator|(cfl32 &value) const { return (cf0p16 &)(data | toFixed(value)); }
    inline cf0p16 operator^(cfl32 &value) const { return (cf0p16 &)(data ^ toFixed(value)); }
@@ -1531,17 +1478,17 @@ struct f0p16 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf0p16 operator%=(cfl32 &value) { return (cf0p16 &)(data %= toFixed(value)); }
+   inline cf0p16 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf0p16 operator&=(cfl32 &value) { return (cf0p16 &)(data &= toFixed(value)); }
    inline cf0p16 operator|=(cfl32 &value) { return (cf0p16 &)(data |= toFixed(value)); }
    inline cf0p16 operator^=(cfl32 &value) { return (cf0p16 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1552,50 +1499,48 @@ struct fs1p14 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16((value + 2.0f) * 16384.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16((value + 2.0f) * 16384.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp16384f - 2.0f; }
    inline cfl32 toFloat(cfs1p14 &value) const { return fl32(value.data) * _fpdt_rcp16384f - 2.0f; }
 
    fs1p14(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fs1p14(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fs1p14(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fs1p14(const fp8n value) { data = toFixed(fl32(value)); }
+   fs1p14(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fs1p14(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fs1p14(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fs1p14(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fs1p14(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fs1p14(cui16 value) { data = value; }
    fs1p14(csi32 value) { data = (ui16 &)value; }
    fs1p14(csi64 value) { data = (ui16 &)value; }
    fs1p14(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp16384f - 2.0f; }
 
-   inline cfs1p14 &operator&(void) const { return *this; }
    inline cfs1p14 operator~(void) const { return (cfs1p14 &)~data; }
-   inline cfs1p14 operator-(void) const { return (cfs1p14 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cfs1p14 operator-(void) const { return fs1p14(ui16(0u - data)); }
+   inline cbool operator!(void) const { return data == 0x8000u; }
 
    inline cfs1p14 operator++(void) { data++; return *this; }
    inline cfs1p14 operator++(int) { cui16 temp = data++; return (cfs1p14 &)temp; }
    inline cfs1p14 operator--(void) { data--; return *this; }
    inline cfs1p14 operator--(int) { cui16 temp = data--; return (cfs1p14 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return (data != 0x8000u) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 0x8000u) && value; }
 
-   inline cfs1p14 operator<<(csi32 &value) const { return (cfs1p14 &)(data << value); }
-   inline cfs1p14 operator>>(csi32 &value) const { return (cfs1p14 &)(data >> value); }
-   inline cfs1p14 operator<<=(csi32 &value) { return (cfs1p14 &)(data <<= value); }
-   inline cfs1p14 operator>>=(csi32 &value) { return (cfs1p14 &)(data >>= value); }
+   inline cfs1p14 operator<<(csi32 &value) const { return fs1p14(ui16(((si32(data) - 32768) << value) + 32768)); }
+   inline cfs1p14 operator>>(csi32 &value) const { return fs1p14(ui16(((si32(data) - 32768) >> value) + 32768)); }
+   inline cfs1p14 operator<<=(csi32 &value) { data = ui16(((si32(data) - 32768) << value) + 32768); return *this; }
+   inline cfs1p14 operator>>=(csi32 &value) { data = ui16(((si32(data) - 32768) >> value) + 32768); return *this; }
 
    inline cbool operator==(cfs1p14 &value) const { return data == value.data; }
    inline cbool operator!=(cfs1p14 &value) const { return data != value.data; }
@@ -1603,51 +1548,51 @@ struct fs1p14 {
    inline cbool operator<=(cfs1p14 &value) const { return data <= value.data; }
    inline cbool operator>(cfs1p14 &value) const { return data > value.data; }
    inline cbool operator<(cfs1p14 &value) const { return data < value.data; }
-   inline cbool operator||(cfs1p14 &value) const { return data || value.data; }
-   inline cbool operator&&(cfs1p14 &value) const { return data && value.data; }
+   inline cbool operator||(cfs1p14 &value) const { return (data != 0x8000u) || (value.data != 0x8000u); }
+   inline cbool operator&&(cfs1p14 &value) const { return (data != 0x8000u) && (value.data != 0x8000u); }
 
    inline cfs1p14 operator+(cfs1p14 &value) const { return (cfs1p14 &)(data + value.data - 32768); }
    inline cfs1p14 operator-(cfs1p14 &value) const { return (cfs1p14 &)(data - value.data - 32768); }
    inline cfs1p14 operator*(cfs1p14 &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfs1p14 operator/(cfs1p14 &value) const { return toFixed(toFloat() / toFloat(value)); }
-   inline cfs1p14 operator%(cfs1p14 &value) const { return (cfs1p14 &)(data % value.data); }
-   inline cfs1p14 operator&(cfs1p14 &value) const { return (cfs1p14 &)(data & value.data); }
-   inline cfs1p14 operator|(cfs1p14 &value) const { return (cfs1p14 &)(data | value.data); }
-   inline cfs1p14 operator^(cfs1p14 &value) const { return (cfs1p14 &)(data ^ value.data); }
+   inline cfs1p14 operator%(cfs1p14 &value) const { csi32 temp = si32(value.data) - 32768; return temp ? fs1p14(ui16((si32(data) - 32768) % temp + 32768)) : *this; }
+   inline cfs1p14 operator&(cfs1p14 &value) const { return fs1p14(ui16(((data ^ 0x8000u) & (value.data ^ 0x8000u)) ^ 0x8000u)); }
+   inline cfs1p14 operator|(cfs1p14 &value) const { return fs1p14(ui16(((data ^ 0x8000u) | (value.data ^ 0x8000u)) ^ 0x8000u)); }
+   inline cfs1p14 operator^(cfs1p14 &value) const { return fs1p14(ui16(data ^ value.data ^ 0x8000u)); }
    inline cfs1p14 operator+=(cfs1p14 &value) { return (cfs1p14 &)(data += value.data - 32768); }
    inline cfs1p14 operator-=(cfs1p14 &value) { return (cfs1p14 &)(data -= value.data - 32768); }
    inline cfs1p14 operator*=(cfs1p14 &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfs1p14 operator/=(cfs1p14 &value) { return data = toFixed(toFloat() / toFloat(value)); }
-   inline cfs1p14 operator%=(cfs1p14 &value) { return (cfs1p14 &)(data %= value.data); }
-   inline cfs1p14 operator&=(cfs1p14 &value) { return (cfs1p14 &)(data &= value.data); }
-   inline cfs1p14 operator|=(cfs1p14 &value) { return (cfs1p14 &)(data |= value.data); }
-   inline cfs1p14 operator^=(cfs1p14 &value) { return (cfs1p14 &)(data ^= value.data); }
+   inline cfs1p14 operator%=(cfs1p14 &value) { csi32 temp = si32(value.data) - 32768; if(temp) data = ui16((si32(data) - 32768) % temp + 32768); return *this; }
+   inline cfs1p14 operator&=(cfs1p14 &value) { data = ui16(((data ^ 0x8000u) & (value.data ^ 0x8000u)) ^ 0x8000u); return *this; }
+   inline cfs1p14 operator|=(cfs1p14 &value) { data = ui16(((data ^ 0x8000u) | (value.data ^ 0x8000u)) ^ 0x8000u); return *this; }
+   inline cfs1p14 operator^=(cfs1p14 &value) { data = ui16(data ^ value.data ^ 0x8000u); return *this; }
 
    inline cfl32 operator+(cfl32 &value) const { return toFloat() + value; }
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfs1p14 operator%(cfl32 &value) const { return (cfs1p14 &)(data % toFixed(value)); }
-   inline cfs1p14 operator&(cfl32 &value) const { return (cfs1p14 &)(data & toFixed(value)); }
-   inline cfs1p14 operator|(cfl32 &value) const { return (cfs1p14 &)(data | toFixed(value)); }
-   inline cfs1p14 operator^(cfl32 &value) const { return (cfs1p14 &)(data ^ toFixed(value)); }
+   inline cfs1p14 operator%(cfl32 &value) const { return *this % fs1p14(value); }
+   inline cfs1p14 operator&(cfl32 &value) const { return *this & fs1p14(value); }
+   inline cfs1p14 operator|(cfl32 &value) const { return *this | fs1p14(value); }
+   inline cfs1p14 operator^(cfl32 &value) const { return *this ^ fs1p14(value); }
    inline cfl32 operator+=(cfl32 &value) { cfl32 temp = toFloat() + value; *this = toFixed(temp); return temp; }
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfs1p14 operator%=(cfl32 &value) { return (cfs1p14 &)(data %= toFixed(value)); }
-   inline cfs1p14 operator&=(cfl32 &value) { return (cfs1p14 &)(data &= toFixed(value)); }
-   inline cfs1p14 operator|=(cfl32 &value) { return (cfs1p14 &)(data |= toFixed(value)); }
-   inline cfs1p14 operator^=(cfl32 &value) { return (cfs1p14 &)(data ^= toFixed(value)); }
+   inline cfs1p14 operator%=(cfl32 &value) { return *this %= fs1p14(value); }
+   inline cfs1p14 operator&=(cfl32 &value) { return *this &= fs1p14(value); }
+   inline cfs1p14 operator|=(cfl32 &value) { return *this |= fs1p14(value); }
+   inline cfs1p14 operator^=(cfl32 &value) { return *this ^= fs1p14(value); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl32 &value) const { return (data != 0x8000u) || (value != 0.0f); }
+   inline cbool operator&&(cfl32 &value) const { return (data != 0x8000u) && (value != 0.0f); }
 };
 
 // 16-bit, 1.15 : Decimal range of 0.0~1.999969482421875
@@ -1656,30 +1601,28 @@ struct f1p15 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 32768.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 32768.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp32768f; }
    inline cfl32 toFloat(cf1p15 &value) const { return fl32(value.data) * _fpdt_rcp32768f; }
 
    f1p15(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f1p15(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f1p15(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f1p15(const fp8n value) { data = toFixed(fl32(value)); }
+   f1p15(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f1p15(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f1p15(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f1p15(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f1p15(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f1p15(cui16 value) { data = value; }
    f1p15(csi32 value) { data = (ui16 &)value; }
    f1p15(csi64 value) { data = (ui16 &)value; }
    f1p15(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp32768f; }
 
-   inline cf1p15 &operator&(void) const { return *this; }
    inline cf1p15 operator~(void) const { return (cf1p15 &)~data; }
-   inline cf1p15 operator-(void) const { return (cf1p15 &)~data; }
+   inline cf1p15 operator-(void) const { return f1p15(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf1p15 operator++(void) { data++; return *this; }
@@ -1687,14 +1630,14 @@ struct f1p15 {
    inline cf1p15 operator--(void) { data--; return *this; }
    inline cf1p15 operator--(int) { cui16 temp = data--; return (cf1p15 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf1p15 operator<<(csi32 &value) const { return (cf1p15 &)(data << value); }
    inline cf1p15 operator>>(csi32 &value) const { return (cf1p15 &)(data >> value); }
@@ -1731,7 +1674,7 @@ struct f1p15 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf1p15 operator%(cfl32 &value) const { return (cf1p15 &)(data % toFixed(value)); }
+   inline cf1p15 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cf1p15 &)(data % temp) : *this; }
    inline cf1p15 operator&(cfl32 &value) const { return (cf1p15 &)(data & toFixed(value)); }
    inline cf1p15 operator|(cfl32 &value) const { return (cf1p15 &)(data | toFixed(value)); }
    inline cf1p15 operator^(cfl32 &value) const { return (cf1p15 &)(data ^ toFixed(value)); }
@@ -1739,17 +1682,17 @@ struct f1p15 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf1p15 operator%=(cfl32 &value) { return (cf1p15 &)(data %= toFixed(value)); }
+   inline cf1p15 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf1p15 operator&=(cfl32 &value) { return (cf1p15 &)(data &= toFixed(value)); }
    inline cf1p15 operator|=(cfl32 &value) { return (cf1p15 &)(data |= toFixed(value)); }
    inline cf1p15 operator^=(cfl32 &value) { return (cf1p15 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1760,30 +1703,28 @@ struct f6p10 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 1024.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 1024.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp1024f; }
    inline cfl32 toFloat(cf6p10 &value) const { return fl32(value.data) * _fpdt_rcp1024f; }
 
    f6p10(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f6p10(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f6p10(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f6p10(const fp8n value) { data = toFixed(fl32(value)); }
+   f6p10(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f6p10(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f6p10(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f6p10(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f6p10(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f6p10(cui16 value) { data = value; }
    f6p10(csi32 value) { data = (ui16 &)value; }
    f6p10(csi64 value) { data = (ui16 &)value; }
    f6p10(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp1024f; }
 
-   inline cf6p10 &operator&(void) const { return *this; }
    inline cf6p10 operator~(void) const { return (cf6p10 &)~data; }
-   inline cf6p10 operator-(void) const { return (cf6p10 &)~data; }
+   inline cf6p10 operator-(void) const { return f6p10(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf6p10 operator++(void) { data++; return *this; }
@@ -1791,14 +1732,14 @@ struct f6p10 {
    inline cf6p10 operator--(void) { data--; return *this; }
    inline cf6p10 operator--(int) { cui16 temp = data--; return (cf6p10 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf6p10 operator<<(csi32 &value) const { return (cf6p10 &)(data << value); }
    inline cf6p10 operator>>(csi32 &value) const { return (cf6p10 &)(data >> value); }
@@ -1835,7 +1776,7 @@ struct f6p10 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf6p10 operator%(cfl32 &value) const { return (cf6p10 &)(data % toFixed(value)); }
+   inline cf6p10 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cf6p10 &)(data % temp) : *this; }
    inline cf6p10 operator&(cfl32 &value) const { return (cf6p10 &)(data & toFixed(value)); }
    inline cf6p10 operator|(cfl32 &value) const { return (cf6p10 &)(data | toFixed(value)); }
    inline cf6p10 operator^(cfl32 &value) const { return (cf6p10 &)(data ^ toFixed(value)); }
@@ -1843,17 +1784,17 @@ struct f6p10 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf6p10 operator%=(cfl32 &value) { return (cf6p10 &)(data %= toFixed(value)); }
+   inline cf6p10 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf6p10 operator&=(cfl32 &value) { return (cf6p10 &)(data &= toFixed(value)); }
    inline cf6p10 operator|=(cfl32 &value) { return (cf6p10 &)(data |= toFixed(value)); }
    inline cf6p10 operator^=(cfl32 &value) { return (cf6p10 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -1864,50 +1805,48 @@ struct fs7p8 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16((value + 128.0f) * 256.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16((value + 128.0f) * 256.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp256f - 128.0f; }
    inline cfl32 toFloat(cfs7p8 &value) const { return fl32(value.data) * _fpdt_rcp256f - 128.0f; }
 
    fs7p8(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fs7p8(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fs7p8(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fs7p8(const fp8n value) { data = toFixed(fl32(value)); }
+   fs7p8(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fs7p8(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fs7p8(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fs7p8(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fs7p8(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fs7p8(cui16 value) { data = value; }
    fs7p8(csi32 value) { data = (ui16 &)value; }
    fs7p8(csi64 value) { data = (ui16 &)value; }
    fs7p8(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp256f - 128.0f; }
 
-   inline cfs7p8 &operator&(void) const { return *this; }
    inline cfs7p8 operator~(void) const { return (cfs7p8 &)~data; }
-   inline cfs7p8 operator-(void) const { return (cfs7p8 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cfs7p8 operator-(void) const { return fs7p8(ui16(0u - data)); }
+   inline cbool operator!(void) const { return data == 0x8000u; }
 
    inline cfs7p8 operator++(void) { data++; return *this; }
    inline cfs7p8 operator++(int) { cui16 temp = data++; return (cfs7p8 &)temp; }
    inline cfs7p8 operator--(void) { data--; return *this; }
    inline cfs7p8 operator--(int) { cui16 temp = data--; return (cfs7p8 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return (data != 0x8000u) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 0x8000u) && value; }
 
-   inline cfs7p8 operator<<(csi32 &value) const { return (cfs7p8 &)(data << value); }
-   inline cfs7p8 operator>>(csi32 &value) const { return (cfs7p8 &)(data >> value); }
-   inline cfs7p8 operator<<=(csi32 &value) { return (cfs7p8 &)(data <<= value); }
-   inline cfs7p8 operator>>=(csi32 &value) { return (cfs7p8 &)(data >>= value); }
+   inline cfs7p8 operator<<(csi32 &value) const { return fs7p8(ui16(((si32(data) - 32768) << value) + 32768)); }
+   inline cfs7p8 operator>>(csi32 &value) const { return fs7p8(ui16(((si32(data) - 32768) >> value) + 32768)); }
+   inline cfs7p8 operator<<=(csi32 &value) { data = ui16(((si32(data) - 32768) << value) + 32768); return *this; }
+   inline cfs7p8 operator>>=(csi32 &value) { data = ui16(((si32(data) - 32768) >> value) + 32768); return *this; }
 
    inline cbool operator==(cfs7p8 &value) const { return data == value.data; }
    inline cbool operator!=(cfs7p8 &value) const { return data != value.data; }
@@ -1915,51 +1854,51 @@ struct fs7p8 {
    inline cbool operator<=(cfs7p8 &value) const { return data <= value.data; }
    inline cbool operator>(cfs7p8 &value) const { return data > value.data; }
    inline cbool operator<(cfs7p8 &value) const { return data < value.data; }
-   inline cbool operator||(cfs7p8 &value) const { return data || value.data; }
-   inline cbool operator&&(cfs7p8 &value) const { return data && value.data; }
+   inline cbool operator||(cfs7p8 &value) const { return (data != 0x8000u) || (value.data != 0x8000u); }
+   inline cbool operator&&(cfs7p8 &value) const { return (data != 0x8000u) && (value.data != 0x8000u); }
 
    inline cfs7p8 operator+(cfs7p8 &value) const { return (cfs7p8 &)(data + value.data - 32768); }
    inline cfs7p8 operator-(cfs7p8 &value) const { return (cfs7p8 &)(data - value.data - 32768); }
    inline cfs7p8 operator*(cfs7p8 &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfs7p8 operator/(cfs7p8 &value) const { return toFixed(toFloat() / toFloat(value)); }
-   inline cfs7p8 operator%(cfs7p8 &value) const { return (cfs7p8 &)(data % value.data); }
-   inline cfs7p8 operator&(cfs7p8 &value) const { return (cfs7p8 &)(data & value.data); }
-   inline cfs7p8 operator|(cfs7p8 &value) const { return (cfs7p8 &)(data | value.data); }
-   inline cfs7p8 operator^(cfs7p8 &value) const { return (cfs7p8 &)(data ^ value.data); }
+   inline cfs7p8 operator%(cfs7p8 &value) const { csi32 temp = si32(value.data) - 32768; return temp ? fs7p8(ui16((si32(data) - 32768) % temp + 32768)) : *this; }
+   inline cfs7p8 operator&(cfs7p8 &value) const { return fs7p8(ui16(((data ^ 0x8000u) & (value.data ^ 0x8000u)) ^ 0x8000u)); }
+   inline cfs7p8 operator|(cfs7p8 &value) const { return fs7p8(ui16(((data ^ 0x8000u) | (value.data ^ 0x8000u)) ^ 0x8000u)); }
+   inline cfs7p8 operator^(cfs7p8 &value) const { return fs7p8(ui16(data ^ value.data ^ 0x8000u)); }
    inline cfs7p8 operator+=(cfs7p8 &value) { return (cfs7p8 &)(data += value.data - 32768); }
    inline cfs7p8 operator-=(cfs7p8 &value) { return (cfs7p8 &)(data -= value.data - 32768); }
    inline cfs7p8 operator*=(cfs7p8 &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfs7p8 operator/=(cfs7p8 &value) { return data = toFixed(toFloat() / toFloat(value)); }
-   inline cfs7p8 operator%=(cfs7p8 &value) { return (cfs7p8 &)(data %= value.data); }
-   inline cfs7p8 operator&=(cfs7p8 &value) { return (cfs7p8 &)(data &= value.data); }
-   inline cfs7p8 operator|=(cfs7p8 &value) { return (cfs7p8 &)(data |= value.data); }
-   inline cfs7p8 operator^=(cfs7p8 &value) { return (cfs7p8 &)(data ^= value.data); }
+   inline cfs7p8 operator%=(cfs7p8 &value) { csi32 temp = si32(value.data) - 32768; if(temp) data = ui16((si32(data) - 32768) % temp + 32768); return *this; }
+   inline cfs7p8 operator&=(cfs7p8 &value) { data = ui16(((data ^ 0x8000u) & (value.data ^ 0x8000u)) ^ 0x8000u); return *this; }
+   inline cfs7p8 operator|=(cfs7p8 &value) { data = ui16(((data ^ 0x8000u) | (value.data ^ 0x8000u)) ^ 0x8000u); return *this; }
+   inline cfs7p8 operator^=(cfs7p8 &value) { data = ui16(data ^ value.data ^ 0x8000u); return *this; }
 
    inline cfl32 operator+(cfl32 &value) const { return toFloat() + value; }
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfs7p8 operator%(cfl32 &value) const { return (cfs7p8 &)(data % toFixed(value)); }
-   inline cfs7p8 operator&(cfl32 &value) const { return (cfs7p8 &)(data & toFixed(value)); }
-   inline cfs7p8 operator|(cfl32 &value) const { return (cfs7p8 &)(data | toFixed(value)); }
-   inline cfs7p8 operator^(cfl32 &value) const { return (cfs7p8 &)(data ^ toFixed(value)); }
+   inline cfs7p8 operator%(cfl32 &value) const { return *this % fs7p8(value); }
+   inline cfs7p8 operator&(cfl32 &value) const { return *this & fs7p8(value); }
+   inline cfs7p8 operator|(cfl32 &value) const { return *this | fs7p8(value); }
+   inline cfs7p8 operator^(cfl32 &value) const { return *this ^ fs7p8(value); }
    inline cfl32 operator+=(cfl32 &value) { cfl32 temp = toFloat() + value; *this = toFixed(temp); return temp; }
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfs7p8 operator%=(cfl32 &value) { return (cfs7p8 &)(data %= toFixed(value)); }
-   inline cfs7p8 operator&=(cfl32 &value) { return (cfs7p8 &)(data &= toFixed(value)); }
-   inline cfs7p8 operator|=(cfl32 &value) { return (cfs7p8 &)(data |= toFixed(value)); }
-   inline cfs7p8 operator^=(cfl32 &value) { return (cfs7p8 &)(data ^= toFixed(value)); }
+   inline cfs7p8 operator%=(cfl32 &value) { return *this %= fs7p8(value); }
+   inline cfs7p8 operator&=(cfl32 &value) { return *this &= fs7p8(value); }
+   inline cfs7p8 operator|=(cfl32 &value) { return *this |= fs7p8(value); }
+   inline cfs7p8 operator^=(cfl32 &value) { return *this ^= fs7p8(value); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl32 &value) const { return (data != 0x8000u) || (value != 0.0f); }
+   inline cbool operator&&(cfl32 &value) const { return (data != 0x8000u) && (value != 0.0f); }
 };
 
 // 16-bit, 7.9 : Decimal range of 0.0~127.998046875
@@ -1968,30 +1907,28 @@ struct f7p9 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 512.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 512.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp512f; }
    inline cfl32 toFloat(cf7p9 &value) const { return fl32(value.data) * _fpdt_rcp512f; }
 
    f7p9(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f7p9(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f7p9(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f7p9(const fp8n value) { data = toFixed(fl32(value)); }
+   f7p9(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f7p9(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f7p9(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f7p9(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f7p9(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f7p9(cui16 value) { data = value; }
    f7p9(csi32 value) { data = (ui16 &)value; }
    f7p9(csi64 value) { data = (ui16 &)value; }
    f7p9(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp512f; }
 
-   inline cf7p9 &operator&(void) const { return *this; }
    inline cf7p9 operator~(void) const { return (cf7p9 &)~data; }
-   inline cf7p9 operator-(void) const { return (cf7p9 &)~data; }
+   inline cf7p9 operator-(void) const { return f7p9(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf7p9 operator++(void) { data++; return *this; }
@@ -1999,14 +1936,14 @@ struct f7p9 {
    inline cf7p9 operator--(void) { data--; return *this; }
    inline cf7p9 operator--(int) { cui16 temp = data--; return (cf7p9 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf7p9 operator<<(csi32 &value) const { return (cf7p9 &)(data << value); }
    inline cf7p9 operator>>(csi32 &value) const { return (cf7p9 &)(data >> value); }
@@ -2043,7 +1980,7 @@ struct f7p9 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf7p9 operator%(cfl32 &value) const { return (cf7p9 &)(data % toFixed(value)); }
+   inline cf7p9 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cf7p9 &)(data % temp) : *this; }
    inline cf7p9 operator&(cfl32 &value) const { return (cf7p9 &)(data & toFixed(value)); }
    inline cf7p9 operator|(cfl32 &value) const { return (cf7p9 &)(data | toFixed(value)); }
    inline cf7p9 operator^(cfl32 &value) const { return (cf7p9 &)(data ^ toFixed(value)); }
@@ -2051,17 +1988,17 @@ struct f7p9 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf7p9 operator%=(cfl32 &value) { return (cf7p9 &)(data %= toFixed(value)); }
+   inline cf7p9 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf7p9 operator&=(cfl32 &value) { return (cf7p9 &)(data &= toFixed(value)); }
    inline cf7p9 operator|=(cfl32 &value) { return (cf7p9 &)(data |= toFixed(value)); }
    inline cf7p9 operator^=(cfl32 &value) { return (cf7p9 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2072,30 +2009,28 @@ struct f8p8 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 256.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 256.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp256f; }
    inline cfl32 toFloat(cf8p8 &value) const { return fl32(value.data) * _fpdt_rcp256f; }
 
    f8p8(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f8p8(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f8p8(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f8p8(const fp8n value) { data = toFixed(fl32(value)); }
+   f8p8(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   f8p8(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f8p8(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   f8p8(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f8p8(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f8p8(cui16 value) { data = value; }
    f8p8(csi32 value) { data = (ui16 &)value; }
    f8p8(csi64 value) { data = (ui16 &)value; }
    f8p8(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp256f; }
 
-   inline cf8p8 &operator&(void) const { return *this; }
    inline cf8p8 operator~(void) const { return (cf8p8 &)~data; }
-   inline cf8p8 operator-(void) const { return (cf8p8 &)~data; }
+   inline cf8p8 operator-(void) const { return f8p8(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf8p8 operator++(void) { data++; return *this; }
@@ -2103,14 +2038,14 @@ struct f8p8 {
    inline cf8p8 operator--(void) { data--; return *this; }
    inline cf8p8 operator--(int) { cui16 temp = data--; return (cf8p8 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf8p8 operator<<(csi32 &value) const { return (cf8p8 &)(data << value); }
    inline cf8p8 operator>>(csi32 &value) const { return (cf8p8 &)(data >> value); }
@@ -2147,7 +2082,7 @@ struct f8p8 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf8p8 operator%(cfl32 &value) const { return (cf8p8 &)(data % toFixed(value)); }
+   inline cf8p8 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cf8p8 &)(data % temp) : *this; }
    inline cf8p8 operator&(cfl32 &value) const { return (cf8p8 &)(data & toFixed(value)); }
    inline cf8p8 operator|(cfl32 &value) const { return (cf8p8 &)(data | toFixed(value)); }
    inline cf8p8 operator^(cfl32 &value) const { return (cf8p8 &)(data ^ toFixed(value)); }
@@ -2155,17 +2090,17 @@ struct f8p8 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf8p8 operator%=(cfl32 &value) { return (cf8p8 &)(data %= toFixed(value)); }
+   inline cf8p8 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf8p8 operator&=(cfl32 &value) { return (cf8p8 &)(data &= toFixed(value)); }
    inline cf8p8 operator|=(cfl32 &value) { return (cf8p8 &)(data |= toFixed(value)); }
    inline cf8p8 operator^=(cfl32 &value) { return (cf8p8 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2176,30 +2111,28 @@ struct fp16n0_1 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 65535.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 65535.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp65535f; }
    inline cfl32 toFloat(cfp16n0_1 &value) const { return fl32(value.data) * _fpdt_rcp65535f; }
 
    fp16n0_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n0_1(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n0_1(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n0_1(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n0_1(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n0_1(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n0_1(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n0_1(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n0_1(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n0_1(cui16 value) { data = value; }
    fp16n0_1(csi32 value) { data = (ui16 &)value; }
    fp16n0_1(csi64 value) { data = (ui16 &)value; }
    fp16n0_1(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp65535f; }
 
-   inline cfp16n0_1 &operator&(void) const { return *this; }
    inline cfp16n0_1 operator~(void) const { return (cfp16n0_1 &)~data; }
-   inline cfp16n0_1 operator-(void) const { return (cfp16n0_1 &)~data; }
+   inline cfp16n0_1 operator-(void) const = delete; // Negative values are not representable
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp16n0_1 operator++(void) { data++; return *this; }
@@ -2207,14 +2140,14 @@ struct fp16n0_1 {
    inline cfp16n0_1 operator--(void) { data--; return *this; }
    inline cfp16n0_1 operator--(int) { cui16 temp = data--; return (cfp16n0_1 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp16n0_1 operator<<(csi32 &value) const { return (cfp16n0_1 &)(data << value); }
    inline cfp16n0_1 operator>>(csi32 &value) const { return (cfp16n0_1 &)(data >> value); }
@@ -2251,7 +2184,7 @@ struct fp16n0_1 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n0_1 operator%(cfl32 &value) const { return (cfp16n0_1 &)(data % toFixed(value)); }
+   inline cfp16n0_1 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cfp16n0_1 &)(data % temp) : *this; }
    inline cfp16n0_1 operator&(cfl32 &value) const { return (cfp16n0_1 &)(data & toFixed(value)); }
    inline cfp16n0_1 operator|(cfl32 &value) const { return (cfp16n0_1 &)(data | toFixed(value)); }
    inline cfp16n0_1 operator^(cfl32 &value) const { return (cfp16n0_1 &)(data ^ toFixed(value)); }
@@ -2259,17 +2192,17 @@ struct fp16n0_1 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n0_1 operator%=(cfl32 &value) { return (cfp16n0_1 &)(data %= toFixed(value)); }
+   inline cfp16n0_1 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp16n0_1 operator&=(cfl32 &value) { return (cfp16n0_1 &)(data &= toFixed(value)); }
    inline cfp16n0_1 operator|=(cfl32 &value) { return (cfp16n0_1 &)(data |= toFixed(value)); }
    inline cfp16n0_1 operator^=(cfl32 &value) { return (cfp16n0_1 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2280,30 +2213,28 @@ struct fp16n0_2 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 32767.5f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 32767.5f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_2div65535f; }
    inline cfl32 toFloat(cfp16n0_2 &value) const { return fl32(value.data) * _fpdt_2div65535f; }
 
    fp16n0_2(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n0_2(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n0_2(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n0_2(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n0_2(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n0_2(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n0_2(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n0_2(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n0_2(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n0_2(cui16 value) { data = value; }
    fp16n0_2(csi32 value) { data = (ui16 &)value; }
    fp16n0_2(csi64 value) { data = (ui16 &)value; }
    fp16n0_2(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_2div65535f; }
 
-   inline cfp16n0_2 &operator&(void) const { return *this; }
    inline cfp16n0_2 operator~(void) const { return (cfp16n0_2 &)~data; }
-   inline cfp16n0_2 operator-(void) const { return (cfp16n0_2 &)~data; }
+   inline cfp16n0_2 operator-(void) const { return fp16n0_2(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp16n0_2 operator++(void) { data++; return *this; }
@@ -2311,14 +2242,14 @@ struct fp16n0_2 {
    inline cfp16n0_2 operator--(void) { data--; return *this; }
    inline cfp16n0_2 operator--(int) { cui16 temp = data--; return (cfp16n0_2 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp16n0_2 operator<<(csi32 &value) const { return (cfp16n0_2 &)(data << value); }
    inline cfp16n0_2 operator>>(csi32 &value) const { return (cfp16n0_2 &)(data >> value); }
@@ -2355,7 +2286,7 @@ struct fp16n0_2 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n0_2 operator%(cfl32 &value) const { return (cfp16n0_2 &)(data % toFixed(value)); }
+   inline cfp16n0_2 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cfp16n0_2 &)(data % temp) : *this; }
    inline cfp16n0_2 operator&(cfl32 &value) const { return (cfp16n0_2 &)(data & toFixed(value)); }
    inline cfp16n0_2 operator|(cfl32 &value) const { return (cfp16n0_2 &)(data | toFixed(value)); }
    inline cfp16n0_2 operator^(cfl32 &value) const { return (cfp16n0_2 &)(data ^ toFixed(value)); }
@@ -2363,17 +2294,17 @@ struct fp16n0_2 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n0_2 operator%=(cfl32 &value) { return (cfp16n0_2 &)(data %= toFixed(value)); }
+   inline cfp16n0_2 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp16n0_2 operator&=(cfl32 &value) { return (cfp16n0_2 &)(data &= toFixed(value)); }
    inline cfp16n0_2 operator|=(cfl32 &value) { return (cfp16n0_2 &)(data |= toFixed(value)); }
    inline cfp16n0_2 operator^=(cfl32 &value) { return (cfp16n0_2 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2384,30 +2315,28 @@ struct fp16n0_3 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 21845.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 21845.0f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_3div65535f; }
    inline cfl32 toFloat(cfp16n0_3 &value) const { return fl32(value.data) * _fpdt_3div65535f; }
 
    fp16n0_3(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n0_3(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n0_3(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n0_3(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n0_3(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n0_3(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n0_3(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n0_3(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n0_3(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n0_3(cui16 value) { data = value; }
    fp16n0_3(csi32 value) { data = (ui16 &)value; }
    fp16n0_3(csi64 value) { data = (ui16 &)value; }
    fp16n0_3(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_3div65535f; }
 
-   inline cfp16n0_3 &operator&(void) const { return *this; }
    inline cfp16n0_3 operator~(void) const { return (cfp16n0_3 &)~data; }
-   inline cfp16n0_3 operator-(void) const { return (cfp16n0_3 &)~data; }
+   inline cfp16n0_3 operator-(void) const { return fp16n0_3(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp16n0_3 operator++(void) { data++; return *this; }
@@ -2415,14 +2344,14 @@ struct fp16n0_3 {
    inline cfp16n0_3 operator--(void) { data--; return *this; }
    inline cfp16n0_3 operator--(int) { cui16 temp = data--; return (cfp16n0_3 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp16n0_3 operator<<(csi32 &value) const { return (cfp16n0_3 &)(data << value); }
    inline cfp16n0_3 operator>>(csi32 &value) const { return (cfp16n0_3 &)(data >> value); }
@@ -2459,7 +2388,7 @@ struct fp16n0_3 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n0_3 operator%(cfl32 &value) const { return (cfp16n0_3 &)(data % toFixed(value)); }
+   inline cfp16n0_3 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cfp16n0_3 &)(data % temp) : *this; }
    inline cfp16n0_3 operator&(cfl32 &value) const { return (cfp16n0_3 &)(data & toFixed(value)); }
    inline cfp16n0_3 operator|(cfl32 &value) const { return (cfp16n0_3 &)(data | toFixed(value)); }
    inline cfp16n0_3 operator^(cfl32 &value) const { return (cfp16n0_3 &)(data ^ toFixed(value)); }
@@ -2467,17 +2396,17 @@ struct fp16n0_3 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n0_3 operator%=(cfl32 &value) { return (cfp16n0_3 &)(data %= toFixed(value)); }
+   inline cfp16n0_3 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp16n0_3 operator&=(cfl32 &value) { return (cfp16n0_3 &)(data &= toFixed(value)); }
    inline cfp16n0_3 operator|=(cfl32 &value) { return (cfp16n0_3 &)(data |= toFixed(value)); }
    inline cfp16n0_3 operator^=(cfl32 &value) { return (cfp16n0_3 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2488,30 +2417,28 @@ struct fp16n0_128 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * _fpdt_65535div128f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * _fpdt_65535div128f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_128div65535f; }
    inline cfl32 toFloat(cfp16n0_128 &value) const { return fl32(value.data) * _fpdt_128div65535f; }
 
    fp16n0_128(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n0_128(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n0_128(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n0_128(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n0_128(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n0_128(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n0_128(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n0_128(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n0_128(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n0_128(cui16 value) { data = value; }
    fp16n0_128(csi32 value) { data = (ui16 &)value; }
    fp16n0_128(csi64 value) { data = (ui16 &)value; }
    fp16n0_128(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_128div65535f; }
 
-   inline cfp16n0_128 &operator&(void) const { return *this; }
    inline cfp16n0_128 operator~(void) const { return (cfp16n0_128 &)~data; }
-   inline cfp16n0_128 operator-(void) const { return (cfp16n0_128 &)~data; }
+   inline cfp16n0_128 operator-(void) const { return fp16n0_128(ui16(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp16n0_128 operator++(void) { data++; return *this; }
@@ -2519,14 +2446,14 @@ struct fp16n0_128 {
    inline cfp16n0_128 operator--(void) { data--; return *this; }
    inline cfp16n0_128 operator--(int) { cui16 temp = data--; return (cfp16n0_128 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == (ui16 &)data; }
-   inline cbool operator!=(csi32 &value) const { return data != (ui16 &)data; }
-   inline cbool operator>=(csi32 &value) const { return data >= (ui16 &)data; }
-   inline cbool operator<=(csi32 &value) const { return data <= (ui16 &)data; }
-   inline cbool operator>(csi32 &value) const { return data > (ui16 &)data; }
-   inline cbool operator<(csi32 &value) const { return data < (ui16 &)data; }
-   inline cbool operator||(csi32 &value) const { return data || (ui16 &)data; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui16 &)data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp16n0_128 operator<<(csi32 &value) const { return (cfp16n0_128 &)(data << value); }
    inline cfp16n0_128 operator>>(csi32 &value) const { return (cfp16n0_128 &)(data >> value); }
@@ -2563,7 +2490,7 @@ struct fp16n0_128 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n0_128 operator%(cfl32 &value) const { return (cfp16n0_128 &)(data % toFixed(value)); }
+   inline cfp16n0_128 operator%(cfl32 &value) const { cui16 temp = toFixed(value); return temp ? (cfp16n0_128 &)(data % temp) : *this; }
    inline cfp16n0_128 operator&(cfl32 &value) const { return (cfp16n0_128 &)(data & toFixed(value)); }
    inline cfp16n0_128 operator|(cfl32 &value) const { return (cfp16n0_128 &)(data | toFixed(value)); }
    inline cfp16n0_128 operator^(cfl32 &value) const { return (cfp16n0_128 &)(data ^ toFixed(value)); }
@@ -2571,17 +2498,17 @@ struct fp16n0_128 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n0_128 operator%=(cfl32 &value) { return (cfp16n0_128 &)(data %= toFixed(value)); }
+   inline cfp16n0_128 operator%=(cfl32 &value) { cui16 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp16n0_128 operator&=(cfl32 &value) { return (cfp16n0_128 &)(data &= toFixed(value)); }
    inline cfp16n0_128 operator|=(cfl32 &value) { return (cfp16n0_128 &)(data |= toFixed(value)); }
    inline cfp16n0_128 operator^=(cfl32 &value) { return (cfp16n0_128 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -2592,50 +2519,48 @@ struct fp16n_1_1 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16((value + 1.0f) * _fpdt_65535div2f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16((value + 1.0f) * _fpdt_65535div2f); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_2div65535f - 1.0f; }
    inline cfl32 toFloat(cfp16n_1_1 &value) const { return fl32(value.data) * _fpdt_2div65535f - 1.0f; }
 
    fp16n_1_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n_1_1(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n_1_1(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n_1_1(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n_1_1(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n_1_1(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n_1_1(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n_1_1(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n_1_1(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n_1_1(cui16 value) { data = value; }
    fp16n_1_1(csi32 value) { data = (ui16 &)value; }
    fp16n_1_1(csi64 value) { data = (ui16 &)value; }
    fp16n_1_1(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_2div65535f - 1.0f; }
 
-   inline cfp16n_1_1 &operator&(void) const { return *this; }
    inline cfp16n_1_1 operator~(void) const { return (cfp16n_1_1 &)~data; }
    inline cfp16n_1_1 operator-(void) const { return (cfp16n_1_1 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cbool operator!(void) const { return data == 32767; }
 
    inline cfp16n_1_1 operator++(void) { data++; return *this; }
    inline cfp16n_1_1 operator++(int) { cui16 temp = data++; return (cfp16n_1_1 &)temp; }
    inline cfp16n_1_1 operator--(void) { data--; return *this; }
    inline cfp16n_1_1 operator--(int) { cui16 temp = data--; return (cfp16n_1_1 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == data; }
-   inline cbool operator!=(csi32 &value) const { return data != data; }
-   inline cbool operator>=(csi32 &value) const { return data >= data; }
-   inline cbool operator<=(csi32 &value) const { return data <= data; }
-   inline cbool operator>(csi32 &value) const { return data > data; }
-   inline cbool operator<(csi32 &value) const { return data < data; }
-   inline cbool operator||(csi32 &value) const { return data || data; }
-   inline cbool operator&&(csi32 &value) const { return data && data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return (data != 32767) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 32767) && value; }
 
-   inline cfp16n_1_1 operator<<(csi32 &value) const { return (cfp16n_1_1 &)(data << value); }
-   inline cfp16n_1_1 operator>>(csi32 &value) const { return (cfp16n_1_1 &)(data >> value); }
-   inline cfp16n_1_1 operator<<=(csi32 &value) { return (cfp16n_1_1 &)(data <<= value); }
-   inline cfp16n_1_1 operator>>=(csi32 &value) { return (cfp16n_1_1 &)(data >>= value); }
+   inline cfp16n_1_1 operator<<(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_1_1 operator>>(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_1_1 operator<<=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_1_1 operator>>=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
 
    inline cbool operator==(cfp16n_1_1 &value) const { return data == value.data; }
    inline cbool operator!=(cfp16n_1_1 &value) const { return data != value.data; }
@@ -2643,51 +2568,51 @@ struct fp16n_1_1 {
    inline cbool operator<=(cfp16n_1_1 &value) const { return data <= value.data; }
    inline cbool operator>(cfp16n_1_1 &value) const { return data > value.data; }
    inline cbool operator<(cfp16n_1_1 &value) const { return data < value.data; }
-   inline cbool operator||(cfp16n_1_1 &value) const { return data || value.data; }
-   inline cbool operator&&(cfp16n_1_1 &value) const { return data && value.data; }
+   inline cbool operator||(cfp16n_1_1 &value) const { return (data != 32767) || (value.data != 32767); }
+   inline cbool operator&&(cfp16n_1_1 &value) const { return (data != 32767) && (value.data != 32767); }
 
    inline cfp16n_1_1 operator+(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data + value.data - 32767); }
-   inline cfp16n_1_1 operator-(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data - value.data - 32767); }
+   inline cfp16n_1_1 operator-(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data - value.data + 32767); }
    inline cfp16n_1_1 operator*(cfp16n_1_1 &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp16n_1_1 operator/(cfp16n_1_1 &value) const { return toFixed(toFloat() / toFloat(value)); }
-   inline cfp16n_1_1 operator%(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data % value.data); }
-   inline cfp16n_1_1 operator&(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data & value.data); }
-   inline cfp16n_1_1 operator|(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data | value.data); }
-   inline cfp16n_1_1 operator^(cfp16n_1_1 &value) const { return (cfp16n_1_1 &)(data ^ value.data); }
+   inline cfp16n_1_1 operator%(cfp16n_1_1 &value) const { cfl32 a = toFloat(), b = toFloat(value); return (value.data != 32767 && b != 0.0f) ? fp16n_1_1(toFixed(a - b * fl32(si32(a / b)))) : *this; }
+   inline cfp16n_1_1 operator&(cfp16n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator|(cfp16n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator^(cfp16n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfp16n_1_1 operator+=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data += value.data - 32767); }
    inline cfp16n_1_1 operator-=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data -= value.data - 32767); }
    inline cfp16n_1_1 operator*=(cfp16n_1_1 &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfp16n_1_1 operator/=(cfp16n_1_1 &value) { return data = toFixed(toFloat() / toFloat(value)); }
-   inline cfp16n_1_1 operator%=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data %= value.data); }
-   inline cfp16n_1_1 operator&=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data &= value.data); }
-   inline cfp16n_1_1 operator|=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data |= value.data); }
-   inline cfp16n_1_1 operator^=(cfp16n_1_1 &value) { return (cfp16n_1_1 &)(data ^= value.data); }
+   inline cfp16n_1_1 operator%=(cfp16n_1_1 &value) { cfl32 a = toFloat(), b = toFloat(value); if(value.data != 32767 && b != 0.0f) data = toFixed(a - b * fl32(si32(a / b))); return *this; }
+   inline cfp16n_1_1 operator&=(cfp16n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator|=(cfp16n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator^=(cfp16n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cfl32 operator+(cfl32 &value) const { return toFloat() + value; }
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n_1_1 operator%(cfl32 &value) const { return (cfp16n_1_1 &)(data % toFixed(value)); }
-   inline cfp16n_1_1 operator&(cfl32 &value) const { return (cfp16n_1_1 &)(data & toFixed(value)); }
-   inline cfp16n_1_1 operator|(cfl32 &value) const { return (cfp16n_1_1 &)(data | toFixed(value)); }
-   inline cfp16n_1_1 operator^(cfl32 &value) const { return (cfp16n_1_1 &)(data ^ toFixed(value)); }
+   inline cfp16n_1_1 operator%(cfl32 &value) const { return *this % fp16n_1_1(value); }
+   inline cfp16n_1_1 operator&(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator|(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator^(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfl32 operator+=(cfl32 &value) { cfl32 temp = toFloat() + value; *this = toFixed(temp); return temp; }
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n_1_1 operator%=(cfl32 &value) { return (cfp16n_1_1 &)(data %= toFixed(value)); }
-   inline cfp16n_1_1 operator&=(cfl32 &value) { return (cfp16n_1_1 &)(data &= toFixed(value)); }
-   inline cfp16n_1_1 operator|=(cfl32 &value) { return (cfp16n_1_1 &)(data |= toFixed(value)); }
-   inline cfp16n_1_1 operator^=(cfl32 &value) { return (cfp16n_1_1 &)(data ^= toFixed(value)); }
+   inline cfp16n_1_1 operator%=(cfl32 &value) { return *this %= fp16n_1_1(value); }
+   inline cfp16n_1_1 operator&=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator|=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_1_1 operator^=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl32 &value) const { return (data != 32767) || (value != 0.0f); }
+   inline cbool operator&&(cfl32 &value) const { return (data != 32767) && (value != 0.0f); }
 };
 
 // Normalised 16-bit : Decimal range of -128.0~128.0
@@ -2696,50 +2621,48 @@ struct fp16n_128_128 {
 
    ui16 data;
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * _fpdt_65535div256f); }
-   inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_256div65535f; }
-   inline cfl32 toFloat(cfp16n_128_128 &value) const { return fl32(value.data) * _fpdt_256div65535f; }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16((value + 128.0f) * _fpdt_65535div256f); }
+   inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_256div65535f - 128.0f; }
+   inline cfl32 toFloat(cfp16n_128_128 &value) const { return fl32(value.data) * _fpdt_256div65535f - 128.0f; }
 
    fp16n_128_128(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp16n_128_128(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp16n_128_128(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp16n_128_128(const fp8n value) { data = toFixed(fl32(value)); }
+   fp16n_128_128(const fp16n value) { data = toFixed(fl32(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp16n_128_128(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp16n_128_128(const fp24n value) { data = toFixed(fl32(value)); }
 #endif
-   fp16n_128_128(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp16n_128_128(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp16n_128_128(cui16 value) { data = value; }
    fp16n_128_128(csi32 value) { data = (ui16 &)value; }
    fp16n_128_128(csi64 value) { data = (ui16 &)value; }
    fp16n_128_128(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
-   operator cfl32(void) const { return cfl32(data) * _fpdt_256div65535f; }
+   operator cfl32(void) const { return cfl32(data) * _fpdt_256div65535f - 128.0f; }
 
-   inline cfp16n_128_128 &operator&(void) const { return *this; }
    inline cfp16n_128_128 operator~(void) const { return (cfp16n_128_128 &)~data; }
    inline cfp16n_128_128 operator-(void) const { return (cfp16n_128_128 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cbool operator!(void) const { return data == 32767; }
 
    inline cfp16n_128_128 operator++(void) { data++; return *this; }
    inline cfp16n_128_128 operator++(int) { cui16 temp = data++; return (cfp16n_128_128 &)temp; }
    inline cfp16n_128_128 operator--(void) { data--; return *this; }
    inline cfp16n_128_128 operator--(int) { cui16 temp = data--; return (cfp16n_128_128 &)temp; }
 
-   inline cbool operator==(csi32 &value) const { return data == data; }
-   inline cbool operator!=(csi32 &value) const { return data != data; }
-   inline cbool operator>=(csi32 &value) const { return data >= data; }
-   inline cbool operator<=(csi32 &value) const { return data <= data; }
-   inline cbool operator>(csi32 &value) const { return data > data; }
-   inline cbool operator<(csi32 &value) const { return data < data; }
-   inline cbool operator||(csi32 &value) const { return data || data; }
-   inline cbool operator&&(csi32 &value) const { return data && data; }
+   inline cbool operator==(csi32 &value) const { return data == ui16(value); }
+   inline cbool operator!=(csi32 &value) const { return data != ui16(value); }
+   inline cbool operator>=(csi32 &value) const { return data >= ui16(value); }
+   inline cbool operator<=(csi32 &value) const { return data <= ui16(value); }
+   inline cbool operator>(csi32 &value) const { return data > ui16(value); }
+   inline cbool operator<(csi32 &value) const { return data < ui16(value); }
+   inline cbool operator||(csi32 &value) const { return (data != 32767) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 32767) && value; }
 
-   inline cfp16n_128_128 operator<<(csi32 &value) const { return (cfp16n_128_128 &)(data << value); }
-   inline cfp16n_128_128 operator>>(csi32 &value) const { return (cfp16n_128_128 &)(data >> value); }
-   inline cfp16n_128_128 operator<<=(csi32 &value) { return (cfp16n_128_128 &)(data <<= value); }
-   inline cfp16n_128_128 operator>>=(csi32 &value) { return (cfp16n_128_128 &)(data >>= value); }
+   inline cfp16n_128_128 operator<<(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_128_128 operator>>(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_128_128 operator<<=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp16n_128_128 operator>>=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
 
    inline cbool operator==(cfp16n_128_128 &value) const { return data == value.data; }
    inline cbool operator!=(cfp16n_128_128 &value) const { return data != value.data; }
@@ -2747,51 +2670,51 @@ struct fp16n_128_128 {
    inline cbool operator<=(cfp16n_128_128 &value) const { return data <= value.data; }
    inline cbool operator>(cfp16n_128_128 &value) const { return data > value.data; }
    inline cbool operator<(cfp16n_128_128 &value) const { return data < value.data; }
-   inline cbool operator||(cfp16n_128_128 &value) const { return data || value.data; }
-   inline cbool operator&&(cfp16n_128_128 &value) const { return data && value.data; }
+   inline cbool operator||(cfp16n_128_128 &value) const { return (data != 32767) || (value.data != 32767); }
+   inline cbool operator&&(cfp16n_128_128 &value) const { return (data != 32767) && (value.data != 32767); }
 
    inline cfp16n_128_128 operator+(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data + value.data - 32767); }
-   inline cfp16n_128_128 operator-(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data - value.data - 32767); }
+   inline cfp16n_128_128 operator-(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data - value.data + 32767); }
    inline cfp16n_128_128 operator*(cfp16n_128_128 &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp16n_128_128 operator/(cfp16n_128_128 &value) const { return toFixed(toFloat() / toFloat(value)); }
-   inline cfp16n_128_128 operator%(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data % value.data); }
-   inline cfp16n_128_128 operator&(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data & value.data); }
-   inline cfp16n_128_128 operator|(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data | value.data); }
-   inline cfp16n_128_128 operator^(cfp16n_128_128 &value) const { return (cfp16n_128_128 &)(data ^ value.data); }
+   inline cfp16n_128_128 operator%(cfp16n_128_128 &value) const { cfl32 a = toFloat(), b = toFloat(value); return (value.data != 32767 && b != 0.0f) ? fp16n_128_128(toFixed(a - b * fl32(si32(a / b)))) : *this; }
+   inline cfp16n_128_128 operator&(cfp16n_128_128 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator|(cfp16n_128_128 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator^(cfp16n_128_128 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfp16n_128_128 operator+=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data += value.data - 32767); }
    inline cfp16n_128_128 operator-=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data -= value.data - 32767); }
    inline cfp16n_128_128 operator*=(cfp16n_128_128 &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfp16n_128_128 operator/=(cfp16n_128_128 &value) { return data = toFixed(toFloat() / toFloat(value)); }
-   inline cfp16n_128_128 operator%=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data %= value.data); }
-   inline cfp16n_128_128 operator&=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data &= value.data); }
-   inline cfp16n_128_128 operator|=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data |= value.data); }
-   inline cfp16n_128_128 operator^=(cfp16n_128_128 &value) { return (cfp16n_128_128 &)(data ^= value.data); }
+   inline cfp16n_128_128 operator%=(cfp16n_128_128 &value) { cfl32 a = toFloat(), b = toFloat(value); if(value.data != 32767 && b != 0.0f) data = toFixed(a - b * fl32(si32(a / b))); return *this; }
+   inline cfp16n_128_128 operator&=(cfp16n_128_128 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator|=(cfp16n_128_128 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator^=(cfp16n_128_128 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cfl32 operator+(cfl32 &value) const { return toFloat() + value; }
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp16n_128_128 operator%(cfl32 &value) const { return (cfp16n_128_128 &)(data % toFixed(value)); }
-   inline cfp16n_128_128 operator&(cfl32 &value) const { return (cfp16n_128_128 &)(data & toFixed(value)); }
-   inline cfp16n_128_128 operator|(cfl32 &value) const { return (cfp16n_128_128 &)(data | toFixed(value)); }
-   inline cfp16n_128_128 operator^(cfl32 &value) const { return (cfp16n_128_128 &)(data ^ toFixed(value)); }
+   inline cfp16n_128_128 operator%(cfl32 &value) const { return *this % fp16n_128_128(value); }
+   inline cfp16n_128_128 operator&(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator|(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator^(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfl32 operator+=(cfl32 &value) { cfl32 temp = toFloat() + value; *this = toFixed(temp); return temp; }
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp16n_128_128 operator%=(cfl32 &value) { return (cfp16n_128_128 &)(data %= toFixed(value)); }
-   inline cfp16n_128_128 operator&=(cfl32 &value) { return (cfp16n_128_128 &)(data &= toFixed(value)); }
-   inline cfp16n_128_128 operator|=(cfl32 &value) { return (cfp16n_128_128 &)(data |= toFixed(value)); }
-   inline cfp16n_128_128 operator^=(cfl32 &value) { return (cfp16n_128_128 &)(data ^= toFixed(value)); }
+   inline cfp16n_128_128 operator%=(cfl32 &value) { return *this %= fp16n_128_128(value); }
+   inline cfp16n_128_128 operator&=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator|=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp16n_128_128 operator^=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl32 &value) const { return (data != 32767) || (value != 0.0f); }
+   inline cbool operator&&(cfl32 &value) const { return (data != 32767) && (value != 0.0f); }
 };
 
 // 3x 16-bit, signed 7.8 : Decimal range of -128.0~127.99609375
@@ -2800,17 +2723,20 @@ struct fs7p8x3 {
 
    union { fs7p8 data[3]; ui16 data16[3]; struct { fs7p8 r, g, b; }; i16x3 data48; };
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16((value + 128.0f) * 256.0f); }
-   inline ci16x3 toFixed3(cfl32x4 &value) const { cui64 data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(_mm_add_ps(value, _fpdt_128fx4), _fpdt_256fx4)), _fpdt_shuffle16s); return *(i16x3 *)&data64; }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16((value + 128.0f) * 256.0f); }
+   inline ci16x3 toFixed3(cfl32x4 &value) const { cui64 data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(_mm_add_ps(value, _fpdt_128fx4), _fpdt_256fx4))), _fpdt_shuffle16s))); return *(i16x3 *)&data64; }
    inline cfl32 toFloat(cui8 index) const { return cfl32(data16[index]) * _fpdt_rcp256f - 128.0f; }
    inline cfl32 toFloat(cfs7p8 &value) const { return fl32(value.data) * _fpdt_rcp256f - 128.0f; }
-   inline cfl32x4 toFloat3(void) const { return _mm_sub_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi64_si128((si64 &)*this))), _fpdt_rcp256fx4), _fpdt_128fx4); } // 4th element is undefined
-   inline cfl32x4 toFloat3(cfs7p8x3 value) const { return _mm_sub_ps(_mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi64_si128((si64 &)value))), _fpdt_rcp256fx4), _fpdt_128fx4); } // 4th element is undefined
+   inline cfl32x4 toFloat3(void) const { // 4th element is -128.0
+      cui128 raw = _mm_insert_epi16(_mm_cvtsi32_si128(si32(data16[0] | (ui32(data16[1]) << 16))), data16[2], 2);
+      return _mm_sub_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(raw)), _fpdt_rcp256fx4), _fpdt_128fx4);
+   }
+   inline cfl32x4 toFloat3(cfs7p8x3 value) const { return value.toFloat3(); } // 4th element is -128.0
 
    fs7p8x3(void) = default;
-   fs7p8x3(cfs7p8 value, cui16 index) { data[index] = value; }
-   fs7p8x3(cui16 value, cui16 index) { data16[index] = value; }
-   fs7p8x3(cfl32 value, cui16 index) { data16[index] = toFixed(value); }
+   fs7p8x3(cfs7p8 value, cui16 index) { data16[0] = data16[1] = data16[2] = 0x8000u; if(index < 3u) data[index] = value; }
+   fs7p8x3(cui16 value, cui16 index) { data16[0] = data16[1] = data16[2] = 0x8000u; if(index < 3u) data16[index] = value; }
+   fs7p8x3(cfl32 value, cui16 index) { data16[0] = data16[1] = data16[2] = 0x8000u; if(index < 3u) data16[index] = toFixed(value); }
    fs7p8x3(cfs7p8 (&value)[3]) { data[0] = value[0]; data[1] = value[1]; data[2] = value[2]; }
    fs7p8x3(cui16 (&value)[3]) { data16[0] = value[0]; data16[1] = value[1]; data16[2] = value[2]; }
    fs7p8x3(cfs7p8 value) { data[0] = data[1] = data[2] = value; }
@@ -2819,13 +2745,11 @@ struct fs7p8x3 {
    fs7p8x3(cfl32 value) { cui16 temp = toFixed(value); data16[0] = data16[1] = data16[2] = temp; }
    fs7p8x3(cfl32x4 value) { data48 = toFixed3(value); } // 4th element is ignored
 #ifdef _VECTOR_STRUCTURES_
-   fs7p8x3(cVEC3Df value) { cSSE4Df32 temp = { .vector = (VEC4Df &)value }; data48 = toFixed3(temp.xmm); }
+   fs7p8x3(cVEC3Df value) { data48 = toFixed3(_mm_set_ps(0.0f, value.z, value.y, value.x)); }
    fs7p8x3(cSSE4Df32 value) { data48 = toFixed3(value.xmm); } // 4th element is ignored
 #endif
-   operator ptr(void) const { return *this; }
-   operator cfl32x4(void) const { return toFloat3(); } // 4th element is undefined
+   operator cfl32x4(void) const { return toFloat3(); } // 4th element is -128.0
 
-   inline cfs7p8x3 &operator&(void) const { return *this; }
    inline cfs7p8x3 &operator&(cui16 (&value)[3]) const { return (cfs7p8x3 &)value; }
 
    inline cfs7p8x3 operator++(void) { data16[0]++; data16[1]++; data16[2]++; return *this; }
@@ -2838,15 +2762,15 @@ struct fs7p8x3 {
    inline cfs7p8x3 operator<<=(csi32 &value) { return cfs7p8x3{ data16[0] <<= value, data16[1] <<= value, data16[2] <<= value }; }
    inline cfs7p8x3 operator>>=(csi32 &value) { return cfs7p8x3{ data16[0] >>= value, data16[1] >>= value, data16[2] >>= value }; }
 
-   inline cfs7p8x3 operator+(cfs7p8x3 &value) const { return cfs7p8x3{ ui16(data16[0] + value.data16[0]), ui16(data16[1] + value.data16[1]), ui16(data16[2] + value.data16[2]) }; }
-   inline cfs7p8x3 operator-(cfs7p8x3 &value) const { return cfs7p8x3{ ui16(data16[0] - value.data16[0]), ui16(data16[1] - value.data16[1]), ui16(data16[2] - value.data16[2]) }; }
-   inline cfs7p8x3 operator+=(cfs7p8x3 &value) { return cfs7p8x3{ data16[0] += value.data16[0], data16[1] += value.data16[1], data16[2] += value.data16[2]}; }
-   inline cfs7p8x3 operator-=(cfs7p8x3 &value) { return cfs7p8x3{ data16[0] -= value.data16[0], data16[1] -= value.data16[1], data16[2] -= value.data16[2]}; }
+   inline cfs7p8x3 operator+(cfs7p8x3 &value) const { return cfs7p8x3{ ui16(data16[0] + value.data16[0] - 32768), ui16(data16[1] + value.data16[1] - 32768), ui16(data16[2] + value.data16[2] - 32768) }; }
+   inline cfs7p8x3 operator-(cfs7p8x3 &value) const { return cfs7p8x3{ ui16(data16[0] - value.data16[0] + 32768), ui16(data16[1] - value.data16[1] + 32768), ui16(data16[2] - value.data16[2] + 32768) }; }
+   inline cfs7p8x3 operator+=(cfs7p8x3 &value) { data16[0] += ui16(value.data16[0] - 32768); data16[1] += ui16(value.data16[1] - 32768); data16[2] += ui16(value.data16[2] - 32768); return *this; }
+   inline cfs7p8x3 operator-=(cfs7p8x3 &value) { data16[0] -= ui16(value.data16[0] - 32768); data16[1] -= ui16(value.data16[1] - 32768); data16[2] -= ui16(value.data16[2] - 32768); return *this; }
 
    inline cfs7p8x3 operator+(cfl32x4 &value) const { ci16x3 temp = toFixed3(_mm_add_ps(value, toFloat3())); return *(cfs7p8x3 *)&temp; }
-   inline cfs7p8x3 operator-(cfl32x4 &value) const { ci16x3 temp = toFixed3(_mm_sub_ps(value, toFloat3())); return *(cfs7p8x3 *)&temp; }
+   inline cfs7p8x3 operator-(cfl32x4 &value) const { ci16x3 temp = toFixed3(_mm_sub_ps(toFloat3(), value)); return *(cfs7p8x3 *)&temp; }
    inline cfs7p8x3 operator+=(cfl32x4 &value) { data48 = toFixed3(_mm_add_ps(value, toFloat3())); return *this; }
-   inline cfs7p8x3 operator-=(cfl32x4 &value) { data48 = toFixed3(_mm_sub_ps(value, toFloat3())); return *this; }
+   inline cfs7p8x3 operator-=(cfl32x4 &value) { data48 = toFixed3(_mm_sub_ps(toFloat3(), value)); return *this; }
 };
 
 // 4x 16-bit, 1.15 : Decimal range of 0.0~1.999969482421875
@@ -2856,25 +2780,23 @@ struct f1p15x4 {
    union { ui64 data64; f1p15 data[4]; ui16 data16[4]; };
 
    f1p15x4(void) = default;
-   f1p15x4(cf1p15 value, cui16 index) { data[index] = value; }
-   f1p15x4(cui16 value, cui16 index) { data16[index] = value; }
-   f1p15x4(cfl32 value, cui16 index) { data16[index] = ui16(value * 32768.0f); }
+   f1p15x4(cf1p15 value, cui16 index) { data64 = 0; data[index & 3] = value; }
+   f1p15x4(cui16 value, cui16 index) { data64 = 0; data16[index & 3] = value; }
+   f1p15x4(cfl32 value, cui16 index) { data64 = 0; data16[index & 3] = _fpdt_sat16(value * 32768.0f); }
    f1p15x4(cf1p15 (&value)[4]) { data64 = (ui64 &)value; }
    f1p15x4(cui16 (&value)[4]) { data64 = (ui64 &)value; }
    f1p15x4(cf1p15 value) { data[0] = data[1] = data[2] = data[3] = value; }
    f1p15x4(cui16 value) { data16[0] = data16[1] = data16[2] = data16[3] = value; }
    f1p15x4(cui64 value) { data64 = value; }
    f1p15x4(cui16 value0, cui16 value1, cui16 value2, cui16 value3) { data16[0] = value0; data16[1] = value1; data16[2] = value2; data16[3] = value3; }
-   f1p15x4(cfl32 value) { cui16 temp = ui16(value * 65535.0f); data16[0] = data16[1] = data16[2] = data16[3] = temp; }
-   f1p15x4(cfl32x4 value) { data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_32768fx4)), _fpdt_shuffle16s); }
+   f1p15x4(cfl32 value) { cui16 temp = _fpdt_sat16(value * 32768.0f); data16[0] = data16[1] = data16[2] = data16[3] = temp; }
+   f1p15x4(cfl32x4 value) { data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(value, _fpdt_32768fx4))), _fpdt_shuffle16s))); }
 #ifdef _VECTOR_STRUCTURES_
-   f1p15x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(temp.xmm, _fpdt_32768fx4)), _fpdt_shuffle16s); }
-   f1p15x4(cSSE4Df32 value) { data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm, _fpdt_32768fx4)), _fpdt_shuffle16s); }
+   f1p15x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(temp.xmm, _fpdt_32768fx4))), _fpdt_shuffle16s))); }
+   f1p15x4(cSSE4Df32 value) { data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(value.xmm, _fpdt_32768fx4))), _fpdt_shuffle16s))); }
 #endif
-   operator ptr(void) const { return *this; }
-   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi64_si128(data64))), _fpdt_rcp255fx4); }
+   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _fpdt_rcp32768fx4); }
 
-   inline cf1p15x4 &operator&(void) const { return *this; }
    inline cf1p15x4 &operator&(cui64 &value) const { return (cf1p15x4 &)value; }
 
    inline cf1p15x4 operator++(void) { data16[0]++; data16[1]++; data16[2]++; data16[3]++; return *this; }
@@ -2888,14 +2810,14 @@ struct f1p15x4 {
    inline cf1p15x4 operator>>=(csi32 &value) { return cf1p15x4{ data16[0] >>= value, data16[1] >>= value, data16[2] >>= value, data16[3] >>= value }; }
 
    inline cf1p15x4 operator+(cf1p15x4 &value) const { return (cf1p15x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
-   inline cf1p15x4 operator-(cf1p15x4 &value) const { return (cf1p15x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
+   inline cf1p15x4 operator-(cf1p15x4 &value) const { return (cf1p15x4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
    inline cf1p15x4 operator+=(cf1p15x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
    inline cf1p15x4 operator-=(cf1p15x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
 
-   inline cf1p15x4 operator+(cfl32x4 &value) const { return (cf1p15x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
-   inline cf1p15x4 operator-(cfl32x4 &value) const { return (cf1p15x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
-   inline cf1p15x4 operator+=(cfl32x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
-   inline cf1p15x4 operator-=(cfl32x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
+   inline cf1p15x4 operator+(cfl32x4 &value) const { return (cf1p15x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_32768fx4)), _fpdt_shuffle16s)); }
+   inline cf1p15x4 operator-(cfl32x4 &value) const { return (cf1p15x4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_32768fx4)), _fpdt_shuffle16s)); }
+   inline cf1p15x4 operator+=(cfl32x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_32768fx4)), _fpdt_shuffle16s)); return *this; }
+   inline cf1p15x4 operator-=(cfl32x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_32768fx4)), _fpdt_shuffle16s)); return *this; }
 };
 
 // 4x normalised 16-bit : Decimal ranges of 0.0~1.0
@@ -2905,24 +2827,24 @@ struct fp16n0_1x4 {
    union { ui64 data64; fp16n0_1 data[4]; ui16 data16[4]; };
 
    fp16n0_1x4(void) = default;
-   fp16n0_1x4(fp16n0_1 value, cui16 index) { data[index] = value; }
-   fp16n0_1x4(cui8 value, cui16 index) { data16[index] = value; }
-   fp16n0_1x4(cfl32 value, cui16 index) { data16[index] = ui16(value * 65535.0f); }
+   fp16n0_1x4(fp16n0_1 value, cui16 index) { data64 = 0; data[index & 3] = value; }
+   fp16n0_1x4(cui8 value, cui16 index) { data64 = 0; data16[index & 3] = value; }
+   fp16n0_1x4(cfl32 value, cui16 index) { data64 = 0; data16[index & 3] = _fpdt_sat16(value * 65535.0f); }
    fp16n0_1x4(fp16n0_1 (&value)[4]) { data64 = (ui64 &)value; }
    fp16n0_1x4(cui16 (&value)[4]) { data64 = (ui64 &)value; }
    fp16n0_1x4(cfp16n0_1 value) { data[0] = data[1] = data[2] = data[3] = value; }
    fp16n0_1x4(cui16 value) { data16[0] = data16[1] = data16[2] = data16[3] = value; }
    fp16n0_1x4(cui64 value) { data64 = value; }
    fp16n0_1x4(cui16 value0, cui16 value1, cui16 value2, cui16 value3) { data16[0] = value0; data16[1] = value1; data16[2] = value2; data16[3] = value3; }
-   fp16n0_1x4(cfl32 value) { cui16 temp = ui16(value * 65535.0f); data16[0] = data16[1] = data16[2] = data16[3] = temp; }
-   fp16n0_1x4(cfl32x4 value) { data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s); }
+   fp16n0_1x4(cfl32 value) { cui16 temp = _fpdt_sat16(value * 65535.0f); data16[0] = data16[1] = data16[2] = data16[3] = temp; }
+   fp16n0_1x4(cfl32x4 value) { data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(value, _fpdt_65535fx4))), _fpdt_shuffle16s))); }
 #ifdef _VECTOR_STRUCTURES_
-   fp16n0_1x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(temp.xmm, _fpdt_65535fx4)), _fpdt_shuffle16s); }
-   fp16n0_1x4(cSSE4Df32 value) { data64 = (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm, _fpdt_65535fx4)), _fpdt_shuffle16s); }
+   fp16n0_1x4(cVEC4Df value) { cSSE4Df32 temp = { .vector = value }; data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(temp.xmm, _fpdt_65535fx4))), _fpdt_shuffle16s))); }
+   fp16n0_1x4(cSSE4Df32 value) { data64 = ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(_mm_cvttps_epi32(_fpdt_sat16x4(_mm_mul_ps(value.xmm, _fpdt_65535fx4))), _fpdt_shuffle16s))); }
 #endif
 
    operator cui64(void) const { return data64; }
-   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu8_epi32(_mm_cvtsi64_si128(data64))), _fpdt_rcp255fx4); }
+   operator cfl32x4(void) const { return _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(data64))), _fpdt_rcp65535fx4); }
 
    inline cfp16n0_1x4 operator++(void) { data16[0]++; data16[1]++; data16[2]++; data16[3]++; return *this; }
    inline cfp16n0_1x4 operator++(int) { al8 cui16 temp[4] = { data16[0]++, data16[1]++, data16[2]++, data16[3]++ }; return (cfp16n0_1x4 &)temp; }
@@ -2935,12 +2857,12 @@ struct fp16n0_1x4 {
    inline cfp16n0_1x4 operator>>=(csi32 &value) { return cfp16n0_1x4{ ui16(data16[0] >>= value), ui16(data16[1] >>= value), ui16(data16[2] >>= value), ui16(data16[3] >>= value) }; }
 
    inline cfp16n0_1x4 operator+(cfp16n0_1x4 &value) const { return (cfp16n0_1x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
-   inline cfp16n0_1x4 operator-(cfp16n0_1x4 &value) const { return (cfp16n0_1x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
+   inline cfp16n0_1x4 operator-(cfp16n0_1x4 &value) const { return (cfp16n0_1x4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); }
    inline cfp16n0_1x4 operator+=(cfp16n0_1x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
    inline cfp16n0_1x4 operator-=(cfp16n0_1x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_cvtsi64_si128(value.data64)); return *this; }
 
    inline cfp16n0_1x4 operator+(cfl32x4 &value) const { return (cfp16n0_1x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
-   inline cfp16n0_1x4 operator-(cfl32x4 &value) const { return (cfp16n0_1x4 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
+   inline cfp16n0_1x4 operator-(cfl32x4 &value) const { return (cfp16n0_1x4 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); }
    inline cfp16n0_1x4 operator+=(cfl32x4 &value) { data64 = (ui64 &)_mm_add_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
    inline cfp16n0_1x4 operator-=(cfl32x4 &value) { data64 = (ui64 &)_mm_sub_epi16(_mm_cvtsi64_si128(data64), _mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value, _fpdt_65535fx4)), _fpdt_shuffle16s)); return *this; }
 };
@@ -2952,36 +2874,44 @@ struct fp16n0_3x16 {
    
    union { ui256 data256; ui128 data128[2]; ui64 data64[4]; fp16n0_3 data[16]; ui16 data16[16]; i16x16 data16x16; };
 
-   inline cui16 toFixed(cfl32 &value) const { return ui16(value * 21845.0f); }
+   inline cui16 toFixed(cfl32 &value) const { return _fpdt_sat16(value * 21845.0f); }
+   inline cui16 toFixedMod(cfl32 &value) const { return ui16(si32(value * 21845.0f)); } // Wrapping, for signed offsets
    inline cfl32 toFloat(csi32 &index) const { return fl32(data16[index]) * _fpdt_3div65535f; }
    inline cfl32 toFloat(cfp16n0_3 &value) const { return fl32(value.data) * _fpdt_3div65535f; }
-   inline ci16x16 toFixed16(cf32x16 &value) const {
+   // saturate: true clamps to the 0.0~3.0 range, false wraps (for signed offsets)
+   inline ci16x16 toFixed16(cf32x16 &value, cbool saturate = true) const {
+      cfl32 lo = saturate ? 0.0f : -2147483520.0f, hi = saturate ? 65535.0f : 2147483520.0f;
 #ifdef _FPDT_AVX512_
-      return (ui256 &)_mm512_shuffle_epi8(_mm512_cvttps_epi32(_mm512_mul_ps(value.zmm, _fpdt_65535div2fx16)), _fpdt_shuffle16sAVX512);
+      ci16x16 result = { .ymm = _mm512_cvtepi32_epi16(_mm512_cvttps_epi32(_mm512_min_ps(_mm512_max_ps(_mm512_mul_ps(value.zmm, _fpdt_65535div3fx16), _mm512_set1_ps(lo)), _mm512_set1_ps(hi)))) };
+      return result;
 #else
 #ifdef _FPDT_AVX2_
-      ci32x16 precalc = { .ymm = { _mm256_cvttps_epi32(_mm256_mul_ps(value.ymm[0], _fpdt_65535div3fx8)), _mm256_cvttps_epi32(_mm256_mul_ps(value.ymm[1], _fpdt_65535div3fx8)) } };
+      cfl32x8 lo8 = _mm256_set1_ps(lo), hi8 = _mm256_set1_ps(hi);
+      ci32x16 precalc = { .ymm = {
+         _mm256_cvttps_epi32(_mm256_min_ps(_mm256_max_ps(_mm256_mul_ps(value.ymm[0], _fpdt_65535div3fx8), lo8), hi8)),
+         _mm256_cvttps_epi32(_mm256_min_ps(_mm256_max_ps(_mm256_mul_ps(value.ymm[1], _fpdt_65535div3fx8), lo8), hi8))
+      } };
+#else
+      cfl32x4 lo4 = _mm_set_ps1(lo), hi4 = _mm_set_ps1(hi);
+      ci32x16 precalc = { .xmm = {
+         _mm_cvttps_epi32(_mm_min_ps(_mm_max_ps(_mm_mul_ps(value.xmm[0], _fpdt_65535div3fx4), lo4), hi4)),
+         _mm_cvttps_epi32(_mm_min_ps(_mm_max_ps(_mm_mul_ps(value.xmm[1], _fpdt_65535div3fx4), lo4), hi4)),
+         _mm_cvttps_epi32(_mm_min_ps(_mm_max_ps(_mm_mul_ps(value.xmm[2], _fpdt_65535div3fx4), lo4), hi4)),
+         _mm_cvttps_epi32(_mm_min_ps(_mm_max_ps(_mm_mul_ps(value.xmm[3], _fpdt_65535div3fx4), lo4), hi4))
+      } };
+#endif
       ci64x4 result = { ._ui64 = {
-         (ui64 &)_mm_shuffle_epi8(precalc.xmm[0], _fpdt_shuffle16sAVX0),
-         (ui64 &)_mm_shuffle_epi8(precalc.xmm[1], _fpdt_shuffle16sAVX1),
-         (ui64 &)_mm_shuffle_epi8(precalc.xmm[2], _fpdt_shuffle16sAVX0),
-         (ui64 &)_mm_shuffle_epi8(precalc.xmm[3], _fpdt_shuffle16sAVX1)
+         ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(precalc.xmm[0], _fpdt_shuffle16s))),
+         ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(precalc.xmm[1], _fpdt_shuffle16s))),
+         ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(precalc.xmm[2], _fpdt_shuffle16s))),
+         ui64(_mm_cvtsi128_si64(_mm_shuffle_epi8(precalc.xmm[3], _fpdt_shuffle16s)))
       } };
       return (ci16x16 &)result;
-#else
-      ci16x16 temp = { .m256i_u64 = {
-         (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm[0], _fpdt_65535div2fx4)), _fpdt_shuffle16s),
-         (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm[1], _fpdt_65535div2fx4)), _fpdt_shuffle16s),
-         (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm[2], _fpdt_65535div2fx4)), _fpdt_shuffle16s),
-         (ui64 &)_mm_shuffle_epi8(_mm_cvttps_epi32(_mm_mul_ps(value.xmm[3], _fpdt_65535div2fx4)), _fpdt_shuffle16s)
-      } };
-      return temp;
-#endif
 #endif
    }
    inline cf32x16 toFloat16(void) const {
 #ifdef _FPDT_AVX512_
-      return (cf32x16 &)_mm512_mul_ps(_mm512_cvtepu32_ps(_mm512_cvtepu16_epi32(data256)), _fpdt_2div65535fx16);
+      cf32x16 temp = { .zmm = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(data256)), _fpdt_3div65535fx16) };
 #else
 #ifdef _FPDT_AVX2_
       cf32x16 temp = { .ymm = {
@@ -2990,53 +2920,51 @@ struct fp16n0_3x16 {
       } };
 #else
       cf32x16 temp = { .xmm = {
-         _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(data128[0])), _fpdt_2div65535fx4),
-         _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(ui128(data64[1]))), _fpdt_2div65535fx4),
-         _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(data128[1])), _fpdt_2div65535fx4),
-         _mm_mul_ps(_mm_cvtepu32_ps(_mm_cvtepu16_epi32(ui128(data64[3]))), _fpdt_2div65535fx4)
+         _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(data128[0])), _fpdt_3div65535fx4),
+         _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(si64(data64[1])))), _fpdt_3div65535fx4),
+         _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(data128[1])), _fpdt_3div65535fx4),
+         _mm_mul_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_cvtsi64_si128(si64(data64[3])))), _fpdt_3div65535fx4)
       } };
 #endif
-      return temp;
 #endif
+      return temp;
    }
 
    fp16n0_3x16(void) = default;
    fp16n0_3x16(cfp16n0_3 value, cui8 index) { data[index] = value; }
    fp16n0_3x16(cui8 value, cui8 index) { data16[index] = value; }
-   fp16n0_3x16(cfl32 value, cui8 index) { data16[index] = ui16(value * 21845.0f); }
+   fp16n0_3x16(cfl32 value, cui8 index) { data16[index] = toFixed(value); }
    fp16n0_3x16(cui128 value, cui8 index) { data128[index] = value; }
    fp16n0_3x16(cui128 value) { data128[0] = data128[1] = value; }
    fp16n0_3x16(cui128 (&value)[2]) { data128[0] = value[0]; data128[1] = value[1]; }
    fp16n0_3x16(cf32x16 value) { data16x16 = toFixed16(value); }
-#ifndef _FPDT_AVX2_
-   fp16n0_3x16(cfp16n0_2_16 value) { data256 = (ui256 &)value; }
+#ifdef _FPDT_AVX2_
+   fp16n0_3x16(cfp16n0_3_16 value) { data256 = (ui256 &)value; }
    fp16n0_3x16(cui16 (&value)[16]) { data256 = (ui256 &)value; }
-   fp16n0_3x16(cfp16n0_2 value) { data256 = _mm256_set1_epi16(value.data); }
+   fp16n0_3x16(cfp16n0_3 value) { data256 = _mm256_set1_epi16(value.data); }
    fp16n0_3x16(cui16 value) { data256 = _mm256_set1_epi16(value); }
-   fp16n0_3x16(cfl32 value) { cui16 temp = ui16(value * 32767.5f); data256 = _mm256_set1_epi16(temp); }
+   fp16n0_3x16(cfl32 value) { cui16 temp = toFixed(value); data256 = _mm256_set1_epi16(temp); }
    fp16n0_3x16(cui256 value) { data256 = value; }
    fp16n0_3x16(cfl32x4 &value) {
 #ifdef _FPDT_AVX512_
       cf32x16 temp = { .zmm = _mm512_broadcast_f32x4(value) };
 #else
-      cf32x8 half = _mm256_broadcast_ps(&value);
+      cfl32x8 half = _mm256_broadcast_ps(&value);
       cf32x16 temp = { .ymm = { half, half } };
 #endif
-      data256 = (cfp16n0_3x16 &)toFixed16(temp);
+      data16x16 = toFixed16(temp);
    }
 #else
    fp16n0_3x16(cfp16n0_3_16 value) { data128[0] = (ui128 &)value[0]; data128[1] = ((ui128(&)[2])value)[1]; }
    fp16n0_3x16(cui16 (&value)[16]) { data128[0] = (ui128 &)value[0]; data128[1] = ((ui128(&)[2])value)[1]; }
    fp16n0_3x16(cfp16n0_3 value) { data128[0] = data128[1] = _mm_set1_epi16(value.data); }
    fp16n0_3x16(cui16 value) { data128[0] = data128[1] = _mm_set1_epi16(value); }
-   fp16n0_3x16(cfl32 value) { cui16 temp = ui16(value * 21845.0f); data128[0] = data128[1] = _mm_set1_epi16(temp); }
+   fp16n0_3x16(cfl32 value) { cui16 temp = toFixed(value); data128[0] = data128[1] = _mm_set1_epi16(temp); }
    fp16n0_3x16(cfl32x4 &value) { cf32x16 temp = { .xmm = { value, value, value, value } }; data16x16 = toFixed16(temp); }
 #endif
 
-   operator ptr(void) const { return *this; }
    operator cf32x16(void) const { return toFloat16(); }
 
-   inline cfp16n0_3x16 &operator&(void) const { return *this; }
 
    inline cfp16n0_3 operator[](cui8 index) const { return data[index]; }
    inline cui16 operator[](cui16 index) const { return data16[index]; }
@@ -3090,7 +3018,7 @@ struct fp16n0_3x16 {
       data16x16 = toFixed16(temp2);
       return *this;
    }
-   inline cfp16n0_3x16 operator/(cfp16n0_3x16 &value) {
+   inline cfp16n0_3x16 operator/=(cfp16n0_3x16 &value) {
       cf32x16 temp = toFloat16(), input = value.toFloat16();
       cf32x16 temp2 = {
 #ifdef _FPDT_AVX512_
@@ -3103,8 +3031,8 @@ struct fp16n0_3x16 {
       return *this;
    }
 
-   inline cfp16n0_3x16 operator+(cfl32 &value) const { return (cfp16n0_3x16 &)(_mm256_add_epi16(data256, _mm256_set1_epi16(toFixed(value)))); }
-   inline cfp16n0_3x16 operator-(cfl32 &value) const { return (cfp16n0_3x16 &)(_mm256_sub_epi16(data256, _mm256_set1_epi16(toFixed(value)))); }
+   inline cfp16n0_3x16 operator+(cfl32 &value) const { return (cfp16n0_3x16 &)(_mm256_add_epi16(data256, _mm256_set1_epi16(toFixedMod(value)))); }
+   inline cfp16n0_3x16 operator-(cfl32 &value) const { return (cfp16n0_3x16 &)(_mm256_sub_epi16(data256, _mm256_set1_epi16(toFixedMod(value)))); }
    inline cfp16n0_3x16 operator*(cfl32 &value) const {
       cfl32x8 input = _mm256_set1_ps(value);
       cf32x16 temp = toFloat16();
@@ -3117,8 +3045,8 @@ struct fp16n0_3x16 {
       cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], input), _mm256_div_ps(temp.ymm[1], input) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
-   inline cfp16n0_3x16 operator+=(cfl32 &value) { data256 = _mm256_add_epi16(data256, _mm256_set1_epi16(toFixed(value))); return *this; }
-   inline cfp16n0_3x16 operator-=(cfl32 &value) { data256 = _mm256_sub_epi16(data256, _mm256_set1_epi16(toFixed(value))); return *this; }
+   inline cfp16n0_3x16 operator+=(cfl32 &value) { data256 = _mm256_add_epi16(data256, _mm256_set1_epi16(toFixedMod(value))); return *this; }
+   inline cfp16n0_3x16 operator-=(cfl32 &value) { data256 = _mm256_sub_epi16(data256, _mm256_set1_epi16(toFixedMod(value))); return *this; }
    inline cfp16n0_3x16 operator*=(cfl32 &value) {
       cfl32x8 input = _mm256_set1_ps(value);
       cf32x16 temp = toFloat16();
@@ -3134,8 +3062,8 @@ struct fp16n0_3x16 {
       return *this;
    }
 
-   inline cfp16n0_3x16 operator+(cf32x16 &value) const { return (cfp16n0_3x16 &)_mm256_add_epi16(data256, toFixed16(value).ymm); }
-   inline cfp16n0_3x16 operator-(cf32x16 &value) const { return (cfp16n0_3x16 &)_mm256_sub_epi16(data256, toFixed16(value).ymm); }
+   inline cfp16n0_3x16 operator+(cf32x16 &value) const { return (cfp16n0_3x16 &)_mm256_add_epi16(data256, toFixed16(value, false).ymm); }
+   inline cfp16n0_3x16 operator-(cf32x16 &value) const { return (cfp16n0_3x16 &)_mm256_sub_epi16(data256, toFixed16(value, false).ymm); }
    inline cfp16n0_3x16 operator*(cf32x16 &value) const {
       cf32x16 temp = toFloat16();
       cf32x16 temp2 = { .ymm = { _mm256_mul_ps(temp.ymm[0], value.ymm[0]), _mm256_mul_ps(temp.ymm[1], value.ymm[1]) } };
@@ -3146,8 +3074,8 @@ struct fp16n0_3x16 {
       cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], value.ymm[0]), _mm256_div_ps(temp.ymm[1], value.ymm[1]) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
-   inline cfp16n0_3x16 operator+=(cf32x16 &value) { data256 = _mm256_add_epi16(data256, toFixed16(value).ymm); return *this; }
-   inline cfp16n0_3x16 operator-=(cf32x16 &value) { data256 = _mm256_sub_epi16(data256, toFixed16(value).ymm); return *this; }
+   inline cfp16n0_3x16 operator+=(cf32x16 &value) { data256 = _mm256_add_epi16(data256, toFixed16(value, false).ymm); return *this; }
+   inline cfp16n0_3x16 operator-=(cf32x16 &value) { data256 = _mm256_sub_epi16(data256, toFixed16(value, false).ymm); return *this; }
    inline cfp16n0_3x16 operator*=(cf32x16 &value) {
       cf32x16 temp = toFloat16();
       cf32x16 temp2 = { .ymm = { _mm256_mul_ps(temp.ymm[0], value.ymm[0]), _mm256_mul_ps(temp.ymm[1], value.ymm[1]) } };
@@ -3191,37 +3119,37 @@ struct fp16n0_3x16 {
    }
    inline cfp16n0_3x16 operator*(cfp16n0_3x16 &value) const {
       cf32x16 temp = toFloat16(), input = value.toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_mul_ps(temp.ymm[0], input.ymm[0]), _mm256_mul_ps(temp.ymm[1], input.ymm[1])} };
+      cf32x16 temp2 = { .xmm = { _mm_mul_ps(temp.xmm[0], input.xmm[0]), _mm_mul_ps(temp.xmm[1], input.xmm[1]), _mm_mul_ps(temp.xmm[2], input.xmm[2]), _mm_mul_ps(temp.xmm[3], input.xmm[3]) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
    inline cfp16n0_3x16 operator/(cfp16n0_3x16 &value) const {cf32x16 temp = toFloat16(), input = value.toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], input.ymm[0]), _mm256_div_ps(temp.ymm[1], input.ymm[1])} };
+      cf32x16 temp2 = { .xmm = { _mm_div_ps(temp.xmm[0], input.xmm[0]), _mm_div_ps(temp.xmm[1], input.xmm[1]), _mm_div_ps(temp.xmm[2], input.xmm[2]), _mm_div_ps(temp.xmm[3], input.xmm[3]) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
    inline cfp16n0_3x16 operator+=(cfp16n0_3x16 &value) { data128[0] = _mm_add_epi16(data128[0], value.data128[0]); data128[1] = _mm_add_epi16(data128[1], value.data128[1]); return *this; }
    inline cfp16n0_3x16 operator-=(cfp16n0_3x16 &value) { data128[0] = _mm_sub_epi16(data128[0], value.data128[0]); data128[1] = _mm_sub_epi16(data128[1], value.data128[1]); return *this; }
    inline cfp16n0_3x16 operator*=(cfp16n0_3x16 &value) {
       cf32x16 temp = toFloat16(), input = value.toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_mul_ps(temp.ymm[0], input.ymm[0]), _mm256_mul_ps(temp.ymm[1], input.ymm[1])} };
+      cf32x16 temp2 = { .xmm = { _mm_mul_ps(temp.xmm[0], input.xmm[0]), _mm_mul_ps(temp.xmm[1], input.xmm[1]), _mm_mul_ps(temp.xmm[2], input.xmm[2]), _mm_mul_ps(temp.xmm[3], input.xmm[3]) } };
       data16x16 = toFixed16(temp2);
       return *this;
    }
    inline cfp16n0_3x16 operator/=(cfp16n0_3x16 &value) {
       cf32x16 temp = toFloat16(), input = value.toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], input.ymm[0]), _mm256_div_ps(temp.ymm[1], input.ymm[1])} };
+      cf32x16 temp2 = { .xmm = { _mm_div_ps(temp.xmm[0], input.xmm[0]), _mm_div_ps(temp.xmm[1], input.xmm[1]), _mm_div_ps(temp.xmm[2], input.xmm[2]), _mm_div_ps(temp.xmm[3], input.xmm[3]) } };
       data16x16 = toFixed16(temp2);
       return *this;
    }
 
    inline cfp16n0_3x16 operator+(cfl32 &value) const {
-      cui128 input = _mm_set1_epi16(toFixed(value));
+      cui128 input = _mm_set1_epi16(toFixedMod(value));
       ci16x16 temp = { .xmm = { _mm_add_epi16(data128[0], input), _mm_add_epi16(data128[1], input) } };
-      return (cfp16n0_2 &)temp;
+      return (cfp16n0_3x16 &)temp;
    }
    inline cfp16n0_3x16 operator-(cfl32 &value) const {
-      cui128 input = _mm_set1_epi16(toFixed(value));
+      cui128 input = _mm_set1_epi16(toFixedMod(value));
       ci16x16 temp = { .xmm = { _mm_sub_epi16(data128[0], input), _mm_sub_epi16(data128[1], input) } };
-      return (cfp16n0_2 &)temp;
+      return (cfp16n0_3x16 &)temp;
    }
    inline cfp16n0_3x16 operator*(cfl32 &value) const {
       cfl32x4 input = _mm_set_ps1(value);
@@ -3235,8 +3163,8 @@ struct fp16n0_3x16 {
       cf32x16 temp2 = { .xmm = { _mm_div_ps(temp.xmm[0], input), _mm_div_ps(temp.xmm[1], input), _mm_div_ps(temp.xmm[2], input), _mm_div_ps(temp.xmm[3], input) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
-   inline cfp16n0_3x16 operator+=(cfl32 &value) { cui128 input = _mm_set1_epi16(toFixed(value)); data128[0] = _mm_add_epi16(data128[0], input); data128[1] = _mm_add_epi16(data128[1], input); return *this; }
-   inline cfp16n0_3x16 operator-=(cfl32 &value) { cui128 input = _mm_set1_epi16(toFixed(value)); data128[0] = _mm_sub_epi16(data128[0], input); data128[1] = _mm_sub_epi16(data128[1], input); return *this; }
+   inline cfp16n0_3x16 operator+=(cfl32 &value) { cui128 input = _mm_set1_epi16(toFixedMod(value)); data128[0] = _mm_add_epi16(data128[0], input); data128[1] = _mm_add_epi16(data128[1], input); return *this; }
+   inline cfp16n0_3x16 operator-=(cfl32 &value) { cui128 input = _mm_set1_epi16(toFixedMod(value)); data128[0] = _mm_sub_epi16(data128[0], input); data128[1] = _mm_sub_epi16(data128[1], input); return *this; }
    inline cfp16n0_3x16 operator*=(cfl32 &value) {
       cfl32x4 input = _mm_set_ps1(value);
       cf32x16 temp = toFloat16();
@@ -3253,14 +3181,14 @@ struct fp16n0_3x16 {
    }
 
    inline cfp16n0_3x16 operator+(cf32x16 &value) const {
-      ci16x16 input = toFixed16(value);
+      ci16x16 input = toFixed16(value, false);
       ci16x16 temp = { .xmm = { _mm_add_epi16(data128[0], input.xmm[0]), _mm_add_epi16(data128[1], input.xmm[1])}};
-      return (cfp16n0_2 &)temp;
+      return (cfp16n0_3x16 &)temp;
    }
    inline cfp16n0_3x16 operator-(cf32x16 &value) const {
-      ci16x16 input = toFixed16(value);
+      ci16x16 input = toFixed16(value, false);
       ci16x16 temp = { .xmm = { _mm_sub_epi16(data128[0], input.xmm[0]), _mm_sub_epi16(data128[1], input.xmm[1])}};
-      return (cfp16n0_2 &)temp;
+      return (cfp16n0_3x16 &)temp;
    }
    inline cfp16n0_3x16 operator*(cf32x16 &value) const {
       cf32x16 temp = toFloat16();
@@ -3269,11 +3197,11 @@ struct fp16n0_3x16 {
    }
    inline cfp16n0_3x16 operator/(cf32x16 &value) const {
       cf32x16 temp = toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], value.ymm[0]), _mm256_div_ps(temp.ymm[1], value.ymm[1]) } };
+      cf32x16 temp2 = { .xmm = { _mm_div_ps(temp.xmm[0], value.xmm[0]), _mm_div_ps(temp.xmm[1], value.xmm[1]), _mm_div_ps(temp.xmm[2], value.xmm[2]), _mm_div_ps(temp.xmm[3], value.xmm[3]) } };
       return (cfp16n0_3x16 &)toFixed16(temp2);
    }
-   inline cfp16n0_3x16 operator+=(cf32x16 &value) { ci16x16 temp = toFixed16(value); data128[0] = _mm_add_epi16(data128[0], temp.xmm[0]); data128[1] = _mm_add_epi16(data128[1], temp.xmm[1]); return *this; }
-   inline cfp16n0_3x16 operator-=(cf32x16 &value) { ci16x16 temp = toFixed16(value); data128[0] = _mm_sub_epi16(data128[0], temp.xmm[0]); data128[1] = _mm_sub_epi16(data128[1], temp.xmm[1]); return *this; }
+   inline cfp16n0_3x16 operator+=(cf32x16 &value) { ci16x16 temp = toFixed16(value, false); data128[0] = _mm_add_epi16(data128[0], temp.xmm[0]); data128[1] = _mm_add_epi16(data128[1], temp.xmm[1]); return *this; }
+   inline cfp16n0_3x16 operator-=(cf32x16 &value) { ci16x16 temp = toFixed16(value, false); data128[0] = _mm_sub_epi16(data128[0], temp.xmm[0]); data128[1] = _mm_sub_epi16(data128[1], temp.xmm[1]); return *this; }
    inline cfp16n0_3x16 operator*=(cf32x16 &value) {
       cf32x16 temp = toFloat16();
       cf32x16 temp2 = { .xmm = { _mm_mul_ps(temp.xmm[0], value.xmm[0]), _mm_mul_ps(temp.xmm[1], value.xmm[1]), _mm_mul_ps(temp.xmm[2], value.xmm[2]), _mm_mul_ps(temp.xmm[3], value.xmm[3])}};
@@ -3282,7 +3210,7 @@ struct fp16n0_3x16 {
    }
    inline cfp16n0_3x16 operator/=(cf32x16 &value) {
       cf32x16 temp = toFloat16();
-      cf32x16 temp2 = { .ymm = { _mm256_div_ps(temp.ymm[0], value.ymm[0]), _mm256_div_ps(temp.ymm[1], value.ymm[1]) } };
+      cf32x16 temp2 = { .xmm = { _mm_div_ps(temp.xmm[0], value.xmm[0]), _mm_div_ps(temp.xmm[1], value.xmm[1]), _mm_div_ps(temp.xmm[2], value.xmm[2]), _mm_div_ps(temp.xmm[3], value.xmm[3]) } };
       data16x16 = toFixed16(temp2);
       return *this;
    }
@@ -3297,28 +3225,26 @@ struct f0p24 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24(value * 16777216.0f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24(value * 16777216.0f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp2p24f; }
    inline cfl32 toFloat(cf0p24 &value) const { return fl32(value.data) * _fpdt_rcp2p24f; }
 
    f0p24(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f0p24(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f0p24(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   f0p24(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   f0p24(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f0p24(const fp8n value) { data = toFixed(fl32(value)); }
+   f0p24(const fp16n value) { data = toFixed(fl32(value)); }
+   f0p24(const fp24n value) { data = toFixed(fl32(value)); }
+   f0p24(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f0p24(cui24 value) { data = value; }
    f0p24(csi32 value) { data = (ui24 &)value; }
    f0p24(csi64 value) { data = (ui24 &)value; }
    f0p24(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp2p24f; }
 
-   inline cf0p24 &operator&(void) const { return *this; }
    inline cf0p24 operator~(void) const { return (cf0p24 &)~data; }
-   inline cf0p24 operator-(void) const { return (cf0p24 &)~data; }
+   inline cf0p24 operator-(void) const { return f0p24(ui24(0u - ui32(data))); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf0p24 operator++(void) { data++; return *this; }
@@ -3332,8 +3258,8 @@ struct f0p24 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf0p24 operator<<(csi32 &value) const { return (cf0p24 &)(data << value); }
    inline cf0p24 operator>>(csi32 &value) const { return (cf0p24 &)(data >> value); }
@@ -3370,7 +3296,7 @@ struct f0p24 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf0p24 operator%(cfl32 &value) const { return (cf0p24 &)(data % toFixed(value)); }
+   inline cf0p24 operator%(cfl32 &value) const { cui24 temp = toFixed(value); return temp ? (cf0p24 &)(data % temp) : *this; }
    inline cf0p24 operator&(cfl32 &value) const { return (cf0p24 &)(data & toFixed(value)); }
    inline cf0p24 operator|(cfl32 &value) const { return (cf0p24 &)(data | toFixed(value)); }
    inline cf0p24 operator^(cfl32 &value) const { return (cf0p24 &)(data ^ toFixed(value)); }
@@ -3378,17 +3304,17 @@ struct f0p24 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf0p24 operator%=(cfl32 &value) { return (cf0p24 &)(data %= toFixed(value)); }
+   inline cf0p24 operator%=(cfl32 &value) { cui24 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf0p24 operator&=(cfl32 &value) { return (cf0p24 &)(data &= toFixed(value)); }
    inline cf0p24 operator|=(cfl32 &value) { return (cf0p24 &)(data |= toFixed(value)); }
    inline cf0p24 operator^=(cfl32 &value) { return (cf0p24 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -3399,28 +3325,26 @@ struct f8p16 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24(value * 65536.0f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24(value * 65536.0f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp65536f; }
    inline cfl32 toFloat(cf8p16 &value) const { return fl32(value.data) * _fpdt_rcp65536f; }
 
    f8p16(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f8p16(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f8p16(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   f8p16(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   f8p16(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f8p16(const fp8n value) { data = toFixed(fl32(value)); }
+   f8p16(const fp16n value) { data = toFixed(fl32(value)); }
+   f8p16(const fp24n value) { data = toFixed(fl32(value)); }
+   f8p16(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f8p16(cui24 value) { data = value; }
    f8p16(csi32 value) { data = (ui24 &)value; }
    f8p16(csi64 value) { data = (ui24 &)value; }
    f8p16(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp65536f; }
 
-   inline cf8p16 &operator&(void) const { return *this; }
    inline cf8p16 operator~(void) const { return (cf8p16 &)~data; }
-   inline cf8p16 operator-(void) const { return (cf8p16 &)~data; }
+   inline cf8p16 operator-(void) const { return f8p16(ui24(0u - ui32(data))); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf8p16 operator++(void) { data++; return *this; }
@@ -3434,8 +3358,8 @@ struct f8p16 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf8p16 operator<<(csi32 &value) const { return (cf8p16 &)(data << value); }
    inline cf8p16 operator>>(csi32 &value) const { return (cf8p16 &)(data >> value); }
@@ -3472,7 +3396,7 @@ struct f8p16 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf8p16 operator%(cfl32 &value) const { return (cf8p16 &)(data % toFixed(value)); }
+   inline cf8p16 operator%(cfl32 &value) const { cui24 temp = toFixed(value); return temp ? (cf8p16 &)(data % temp) : *this; }
    inline cf8p16 operator&(cfl32 &value) const { return (cf8p16 &)(data & toFixed(value)); }
    inline cf8p16 operator|(cfl32 &value) const { return (cf8p16 &)(data | toFixed(value)); }
    inline cf8p16 operator^(cfl32 &value) const { return (cf8p16 &)(data ^ toFixed(value)); }
@@ -3480,17 +3404,17 @@ struct f8p16 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf8p16 operator%=(cfl32 &value) { return (cf8p16 &)(data %= toFixed(value)); }
+   inline cf8p16 operator%=(cfl32 &value) { cui24 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf8p16 operator&=(cfl32 &value) { return (cf8p16 &)(data &= toFixed(value)); }
    inline cf8p16 operator|=(cfl32 &value) { return (cf8p16 &)(data |= toFixed(value)); }
    inline cf8p16 operator^=(cfl32 &value) { return (cf8p16 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -3501,28 +3425,26 @@ struct f12p12 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24(value * 4096.0f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24(value * 4096.0f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp4096f; }
    inline cfl32 toFloat(cf12p12 &value) const { return fl32(value.data) * _fpdt_rcp4096f; }
 
    f12p12(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f12p12(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f12p12(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   f12p12(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   f12p12(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f12p12(const fp8n value) { data = toFixed(fl32(value)); }
+   f12p12(const fp16n value) { data = toFixed(fl32(value)); }
+   f12p12(const fp24n value) { data = toFixed(fl32(value)); }
+   f12p12(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f12p12(cui24 value) { data = value; }
    f12p12(csi32 value) { data = (ui24 &)value; }
    f12p12(csi64 value) { data = (ui24 &)value; }
    f12p12(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp4096f; }
 
-   inline cf12p12 &operator&(void) const { return *this; }
    inline cf12p12 operator~(void) const { return (cf12p12 &)~data; }
-   inline cf12p12 operator-(void) const { return (cf12p12 &)~data; }
+   inline cf12p12 operator-(void) const { return f12p12(ui24(0u - ui32(data))); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf12p12 operator++(void) { data++; return *this; }
@@ -3536,8 +3458,8 @@ struct f12p12 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf12p12 operator<<(csi32 &value) const { return (cf12p12 &)(data << value); }
    inline cf12p12 operator>>(csi32 &value) const { return (cf12p12 &)(data >> value); }
@@ -3574,7 +3496,7 @@ struct f12p12 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf12p12 operator%(cfl32 &value) const { return (cf12p12 &)(data % toFixed(value)); }
+   inline cf12p12 operator%(cfl32 &value) const { cui24 temp = toFixed(value); return temp ? (cf12p12 &)(data % temp) : *this; }
    inline cf12p12 operator&(cfl32 &value) const { return (cf12p12 &)(data & toFixed(value)); }
    inline cf12p12 operator|(cfl32 &value) const { return (cf12p12 &)(data | toFixed(value)); }
    inline cf12p12 operator^(cfl32 &value) const { return (cf12p12 &)(data ^ toFixed(value)); }
@@ -3582,17 +3504,17 @@ struct f12p12 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf12p12 operator%=(cfl32 &value) { return (cf12p12 &)(data %= toFixed(value)); }
+   inline cf12p12 operator%=(cfl32 &value) { cui24 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf12p12 operator&=(cfl32 &value) { return (cf12p12 &)(data &= toFixed(value)); }
    inline cf12p12 operator|=(cfl32 &value) { return (cf12p12 &)(data |= toFixed(value)); }
    inline cf12p12 operator^=(cfl32 &value) { return (cf12p12 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -3603,28 +3525,26 @@ struct f16p8 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24(value * 256.0f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24(value * 256.0f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp256f; }
    inline cfl32 toFloat(cf16p8 &value) const { return fl32(value.data) * _fpdt_rcp256f; }
 
    f16p8(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f16p8(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f16p8(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   f16p8(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   f16p8(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   f16p8(const fp8n value) { data = toFixed(fl32(value)); }
+   f16p8(const fp16n value) { data = toFixed(fl32(value)); }
+   f16p8(const fp24n value) { data = toFixed(fl32(value)); }
+   f16p8(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    f16p8(cui24 value) { data = value; }
    f16p8(csi32 value) { data = (ui24 &)value; }
    f16p8(csi64 value) { data = (ui24 &)value; }
    f16p8(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp256f; }
 
-   inline cf16p8 &operator&(void) const { return *this; }
    inline cf16p8 operator~(void) const { return (cf16p8 &)~data; }
-   inline cf16p8 operator-(void) const { return (cf16p8 &)~data; }
+   inline cf16p8 operator-(void) const { return f16p8(ui24(0u - ui32(data))); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf16p8 operator++(void) { data++; return *this; }
@@ -3638,8 +3558,8 @@ struct f16p8 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf16p8 operator<<(csi32 &value) const { return (cf16p8 &)(data << value); }
    inline cf16p8 operator>>(csi32 &value) const { return (cf16p8 &)(data >> value); }
@@ -3676,7 +3596,7 @@ struct f16p8 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cf16p8 operator%(cfl32 &value) const { return (cf16p8 &)(data % toFixed(value)); }
+   inline cf16p8 operator%(cfl32 &value) const { cui24 temp = toFixed(value); return temp ? (cf16p8 &)(data % temp) : *this; }
    inline cf16p8 operator&(cfl32 &value) const { return (cf16p8 &)(data & toFixed(value)); }
    inline cf16p8 operator|(cfl32 &value) const { return (cf16p8 &)(data | toFixed(value)); }
    inline cf16p8 operator^(cfl32 &value) const { return (cf16p8 &)(data ^ toFixed(value)); }
@@ -3684,17 +3604,17 @@ struct f16p8 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf16p8 operator%=(cfl32 &value) { return (cf16p8 &)(data %= toFixed(value)); }
+   inline cf16p8 operator%=(cfl32 &value) { cui24 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf16p8 operator&=(cfl32 &value) { return (cf16p8 &)(data &= toFixed(value)); }
    inline cf16p8 operator|=(cfl32 &value) { return (cf16p8 &)(data |= toFixed(value)); }
    inline cf16p8 operator^=(cfl32 &value) { return (cf16p8 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -3705,28 +3625,26 @@ struct fp24n0_1 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24(value * 16777215.0f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24(value * 16777215.0f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_rcp2p24_1f; }
    inline cfl32 toFloat(cfp24n0_1 &value) const { return fl32(value.data) * _fpdt_rcp2p24_1f; }
 
    fp24n0_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp24n0_1(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp24n0_1(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   fp24n0_1(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   fp24n0_1(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp24n0_1(const fp8n value) { data = toFixed(fl32(value)); }
+   fp24n0_1(const fp16n value) { data = toFixed(fl32(value)); }
+   fp24n0_1(const fp24n value) { data = toFixed(fl32(value)); }
+   fp24n0_1(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp24n0_1(cui24 value) { data = value; }
    fp24n0_1(csi32 value) { data = (ui24 &)value; }
    fp24n0_1(csi64 value) { data = (ui24 &)value; }
    fp24n0_1(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_rcp2p24_1f; }
 
-   inline cfp24n0_1 &operator&(void) const { return *this; }
    inline cfp24n0_1 operator~(void) const { return (cfp24n0_1 &)~data; }
-   inline cfp24n0_1 operator-(void) const { return (cfp24n0_1 &)~data; }
+   inline cfp24n0_1 operator-(void) const = delete; // Negative values are not representable
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp24n0_1 operator++(void) { data++; return *this; }
@@ -3740,8 +3658,8 @@ struct fp24n0_1 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp24n0_1 operator<<(csi32 &value) const { return (cfp24n0_1 &)(data << value); }
    inline cfp24n0_1 operator>>(csi32 &value) const { return (cfp24n0_1 &)(data >> value); }
@@ -3778,7 +3696,7 @@ struct fp24n0_1 {
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp24n0_1 operator%(cfl32 &value) const { return (cfp24n0_1 &)(data % toFixed(value)); }
+   inline cfp24n0_1 operator%(cfl32 &value) const { cui24 temp = toFixed(value); return temp ? (cfp24n0_1 &)(data % temp) : *this; }
    inline cfp24n0_1 operator&(cfl32 &value) const { return (cfp24n0_1 &)(data & toFixed(value)); }
    inline cfp24n0_1 operator|(cfl32 &value) const { return (cfp24n0_1 &)(data | toFixed(value)); }
    inline cfp24n0_1 operator^(cfl32 &value) const { return (cfp24n0_1 &)(data ^ toFixed(value)); }
@@ -3786,17 +3704,17 @@ struct fp24n0_1 {
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp24n0_1 operator%=(cfl32 &value) { return (cfp24n0_1 &)(data %= toFixed(value)); }
+   inline cfp24n0_1 operator%=(cfl32 &value) { cui24 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp24n0_1 operator&=(cfl32 &value) { return (cfp24n0_1 &)(data &= toFixed(value)); }
    inline cfp24n0_1 operator|=(cfl32 &value) { return (cfp24n0_1 &)(data |= toFixed(value)); }
    inline cfp24n0_1 operator^=(cfl32 &value) { return (cfp24n0_1 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
 };
@@ -3807,29 +3725,27 @@ struct fp24n_1_1 {
 
    ui24 data;
 
-   inline cui24 toFixed(cfl32 &value) const { return ui24((value + 1.0f) * 8388607.5f); }
+   inline cui24 toFixed(cfl32 &value) const { return ui24(_fpdt_sat24((value + 1.0f) * 8388607.5f)); }
    inline cfl32 toFloat(void) const { return cfl32(data) * _fpdt_2div2p24_1f - 1.0f; }
    inline cfl32 toFloat(cfp24n_1_1 &value) const { return fl32(value.data) * _fpdt_2div2p24_1f - 1.0f; }
 
    fp24n_1_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp24n_1_1(const fp8n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp24n_1_1(const fp16n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
-   fp24n_1_1(const fp24n value) { data = toFixed(fl32(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
-   fp24n_1_1(const fp32n value) { data = toFixed(fl32(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32)); }
+   fp24n_1_1(const fp8n value) { data = toFixed(fl32(value)); }
+   fp24n_1_1(const fp16n value) { data = toFixed(fl32(value)); }
+   fp24n_1_1(const fp24n value) { data = toFixed(fl32(value)); }
+   fp24n_1_1(const fp32n value) { data = toFixed(fl32(fl64(value))); }
 #endif
    fp24n_1_1(cui24 value) { data = value; }
    fp24n_1_1(csi32 value) { data = (ui32 &)value; }
    fp24n_1_1(csi64 value) { data = (ui32 &)value; }
    fp24n_1_1(cfl32 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl32(void) const { return cfl32(data) * _fpdt_2div2p24_1f - 1.0f; }
 
-   inline cfp24n_1_1 &operator&(void) const { return *this; }
    inline cfp24n_1_1 operator~(void) const { return (cfp24n_1_1 &)~data; }
    inline cfp24n_1_1 operator-(void) const { return (cfp24n_1_1 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cbool operator!(void) const { return data == 8388607; }
 
    inline cfp24n_1_1 operator++(void) { data++; return *this; }
    inline cfp24n_1_1 operator++(int) { cui24 temp = data++; return (cfp24n_1_1 &)temp; }
@@ -3842,13 +3758,13 @@ struct fp24n_1_1 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui24 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui24 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui24 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui24 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui24 &)value; }
+   inline cbool operator||(csi32 &value) const { return (data != 8388607) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 8388607) && value; }
 
-   inline cfp24n_1_1 operator<<(csi32 &value) const { return (cfp24n_1_1 &)(data << value); }
-   inline cfp24n_1_1 operator>>(csi32 &value) const { return (cfp24n_1_1 &)(data >> value); }
-   inline cfp24n_1_1 operator<<=(csi32 &value) { return (cfp24n_1_1 &)(data <<= value); }
-   inline cfp24n_1_1 operator>>=(csi32 &value) { return (cfp24n_1_1 &)(data >>= value); }
+   inline cfp24n_1_1 operator<<(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp24n_1_1 operator>>(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp24n_1_1 operator<<=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp24n_1_1 operator>>=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
 
    inline cbool operator==(cfp24n_1_1 &value) const { return data == value.data; }
    inline cbool operator!=(cfp24n_1_1 &value) const { return data != value.data; }
@@ -3856,51 +3772,51 @@ struct fp24n_1_1 {
    inline cbool operator<=(cfp24n_1_1 &value) const { return data <= value.data; }
    inline cbool operator>(cfp24n_1_1 &value) const { return data > value.data; }
    inline cbool operator<(cfp24n_1_1 &value) const { return data < value.data; }
-   inline cbool operator||(cfp24n_1_1 &value) const { return data || value.data; }
-   inline cbool operator&&(cfp24n_1_1 &value) const { return data && value.data; }
+   inline cbool operator||(cfp24n_1_1 &value) const { return (data != 8388607) || (value.data != 8388607); }
+   inline cbool operator&&(cfp24n_1_1 &value) const { return (data != 8388607) && (value.data != 8388607); }
 
    inline cfp24n_1_1 operator+(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data + value.data - 8388607); }
-   inline cfp24n_1_1 operator-(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data - value.data - 8388607); }
+   inline cfp24n_1_1 operator-(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data - value.data + 8388607); }
    inline cfp24n_1_1 operator*(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)toFixed(toFloat() * toFloat(value)); }
    inline cfp24n_1_1 operator/(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)toFixed(toFloat() / toFloat(value)); }
-   inline cfp24n_1_1 operator%(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data % value.data); }
-   inline cfp24n_1_1 operator&(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data & value.data); }
-   inline cfp24n_1_1 operator|(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data | value.data); }
-   inline cfp24n_1_1 operator^(cfp24n_1_1 &value) const { return (cfp24n_1_1 &)(data ^ value.data); }
+   inline cfp24n_1_1 operator%(cfp24n_1_1 &value) const { cfl32 a = toFloat(), b = toFloat(value); return (value.data != 8388607 && b != 0.0f) ? fp24n_1_1(toFixed(a - b * fl32(si32(a / b)))) : *this; }
+   inline cfp24n_1_1 operator&(cfp24n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator|(cfp24n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator^(cfp24n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfp24n_1_1 operator+=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data += value.data - 8388607); }
    inline cfp24n_1_1 operator-=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data -= value.data - 8388607); }
    inline cfp24n_1_1 operator*=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data = toFixed(toFloat() * toFloat(value))); }
    inline cfp24n_1_1 operator/=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data = toFixed(toFloat() / toFloat(value))); }
-   inline cfp24n_1_1 operator%=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data %= value.data); }
-   inline cfp24n_1_1 operator&=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data &= value.data); }
-   inline cfp24n_1_1 operator|=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data |= value.data); }
-   inline cfp24n_1_1 operator^=(cfp24n_1_1 &value) { return (cfp24n_1_1 &)(data ^= value.data); }
+   inline cfp24n_1_1 operator%=(cfp24n_1_1 &value) { cfl32 a = toFloat(), b = toFloat(value); if(value.data != 8388607 && b != 0.0f) data = toFixed(a - b * fl32(si32(a / b))); return *this; }
+   inline cfp24n_1_1 operator&=(cfp24n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator|=(cfp24n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator^=(cfp24n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cfl32 operator+(cfl32 &value) const { return toFloat() + value; }
    inline cfl32 operator-(cfl32 &value) const { return toFloat() - value; }
    inline cfl32 operator*(cfl32 &value) const { return toFloat() * value; }
    inline cfl32 operator/(cfl32 &value) const { return toFloat() / value; }
-   inline cfp24n_1_1 operator%(cfl32 &value) const { return (cfp24n_1_1 &)(data % toFixed(value)); }
-   inline cfp24n_1_1 operator&(cfl32 &value) const { return (cfp24n_1_1 &)(data & toFixed(value)); }
-   inline cfp24n_1_1 operator|(cfl32 &value) const { return (cfp24n_1_1 &)(data | toFixed(value)); }
-   inline cfp24n_1_1 operator^(cfl32 &value) const { return (cfp24n_1_1 &)(data ^ toFixed(value)); }
+   inline cfp24n_1_1 operator%(cfl32 &value) const { return *this % fp24n_1_1(value); }
+   inline cfp24n_1_1 operator&(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator|(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator^(cfl32 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfl32 operator+=(cfl32 &value) { cfl32 temp = toFloat() + value; data = toFixed(temp); return temp; }
    inline cfl32 operator-=(cfl32 &value) { cfl32 temp = toFloat() - value; data = toFixed(temp); return temp; }
    inline cfl32 operator*=(cfl32 &value) { cfl32 temp = toFloat() * value; data = toFixed(temp); return temp; }
    inline cfl32 operator/=(cfl32 &value) { cfl32 temp = toFloat() / value; data = toFixed(temp); return temp; }
-   inline cfp24n_1_1 operator%=(cfl32 &value) { return (cfp24n_1_1 &)(data %= toFixed(value)); }
-   inline cfp24n_1_1 operator&=(cfl32 &value) { return (cfp24n_1_1 &)(data &= toFixed(value)); }
-   inline cfp24n_1_1 operator|=(cfl32 &value) { return (cfp24n_1_1 &)(data |= toFixed(value)); }
-   inline cfp24n_1_1 operator^=(cfl32 &value) { return (cfp24n_1_1 &)(data ^= toFixed(value)); }
+   inline cfp24n_1_1 operator%=(cfl32 &value) { return *this %= fp24n_1_1(value); }
+   inline cfp24n_1_1 operator&=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator|=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp24n_1_1 operator^=(cfl32 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cbool operator==(cfl32 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl32 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl32 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl32 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl32 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl32 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl32 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl32 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl32 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl32 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl32 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl32 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl32 &value) const { return (data != 8388607) || (value != 0.0f); }
+   inline cbool operator&&(cfl32 &value) const { return (data != 8388607) && (value != 0.0f); }
 };
 
 #endif
@@ -3911,30 +3827,28 @@ struct f0p32 {
 
    ui32 data;
 
-   inline cui32 toFixed(cfl64 &value) const { return ui32(value * 4294967296.0); }
+   inline cui32 toFixed(cfl64 &value) const { return _fpdt_sat32(value * 4294967296.0); }
    inline cfl64 toFloat(void) const { return cfl64(data) * _fpdt_rcp2p32; }
    inline cfl64 toFloat(cf0p32 &value) const { return fl64(value.data) * _fpdt_rcp2p32; }
 
    f0p32(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f0p32(const fp8n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f0p32(const fp16n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f0p32(const fp8n value) { data = toFixed(fl64(value)); }
+   f0p32(const fp16n value) { data = toFixed(fl64(value)); }
 #ifdef _24BIT_INTEGERS_
-   f0p32(const fp24n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f0p32(const fp24n value) { data = toFixed(fl64(value)); }
 #endif
-   f0p32(const fp32n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32); }
+   f0p32(const fp32n value) { data = toFixed(fl64(value)); }
 #endif
    f0p32(cui32 value) { data = value; }
    f0p32(csi32 value) { data = (ui32 &)value; }
    f0p32(csi64 value) { data = (ui32 &)value; }
    f0p32(cfl64 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl64(void) const { return cfl64(data) * _fpdt_rcp2p32; }
 
-   inline cf0p32 &operator&(void) const { return *this; }
    inline cf0p32 operator~(void) const { return (cf0p32 &)~data; }
-   inline cf0p32 operator-(void) const { return (cf0p32 &)~data; }
+   inline cf0p32 operator-(void) const { return f0p32(ui32(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf0p32 operator++(void) { data++; return *this; }
@@ -3948,8 +3862,8 @@ struct f0p32 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui32 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui32 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui32 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui32 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf0p32 operator<<(csi32 &value) const { return (cf0p32 &)(data << value); }
    inline cf0p32 operator>>(csi32 &value) const { return (cf0p32 &)(data >> value); }
@@ -3986,7 +3900,7 @@ struct f0p32 {
    inline cfl64 operator-(cfl64 &value) const { return toFloat() - value; }
    inline cfl64 operator*(cfl64 &value) const { return toFloat() * value; }
    inline cfl64 operator/(cfl64 &value) const { return toFloat() / value; }
-   inline cf0p32 operator%(cfl64 &value) const { return (cf0p32 &)(data % toFixed(value)); }
+   inline cf0p32 operator%(cfl64 &value) const { cui32 temp = toFixed(value); return temp ? (cf0p32 &)(data % temp) : *this; }
    inline cf0p32 operator&(cfl64 &value) const { return (cf0p32 &)(data & toFixed(value)); }
    inline cf0p32 operator|(cfl64 &value) const { return (cf0p32 &)(data | toFixed(value)); }
    inline cf0p32 operator^(cfl64 &value) const { return (cf0p32 &)(data ^ toFixed(value)); }
@@ -3994,17 +3908,17 @@ struct f0p32 {
    inline cfl64 operator-=(cfl64 &value) { cfl64 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl64 operator*=(cfl64 &value) { cfl64 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl64 operator/=(cfl64 &value) { cfl64 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf0p32 operator%=(cfl64 &value) { return (cf0p32 &)(data %= toFixed(value)); }
+   inline cf0p32 operator%=(cfl64 &value) { cui32 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf0p32 operator&=(cfl64 &value) { return (cf0p32 &)(data &= toFixed(value)); }
    inline cf0p32 operator|=(cfl64 &value) { return (cf0p32 &)(data |= toFixed(value)); }
    inline cf0p32 operator^=(cfl64 &value) { return (cf0p32 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl64 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl64 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl64 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl64 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl64 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl64 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl64 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl64 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl64 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl64 &value) const { return data && toFixed(value); }
 };
@@ -4015,30 +3929,28 @@ struct f16p16 {
 
    ui32 data;
 
-   inline cui32 toFixed(cfl64 &value) const { return ui32(value * 65536.0); }
+   inline cui32 toFixed(cfl64 &value) const { return _fpdt_sat32(value * 65536.0); }
    inline cfl64 toFloat(void) const { return cfl64(data) * _fpdt_rcp65536; }
    inline cfl64 toFloat(cf16p16 &value) const { return fl64(value.data) * _fpdt_rcp65536; }
 
    f16p16(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   f16p16(const fp8n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   f16p16(const fp16n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   f16p16(const fp8n value) { data = toFixed(fl64(value)); }
+   f16p16(const fp16n value) { data = toFixed(fl64(value)); }
 #ifdef _24BIT_INTEGERS_
-   f16p16(const fp24n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   f16p16(const fp24n value) { data = toFixed(fl64(value)); }
 #endif
-   f16p16(const fp32n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32); }
+   f16p16(const fp32n value) { data = toFixed(fl64(value)); }
 #endif
    f16p16(cui32 value) { data = value; }
    f16p16(csi32 value) { data = (ui32 &)value; }
    f16p16(csi64 value) { data = (ui32 &)value; }
    f16p16(cfl64 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl64(void) const { return cfl64(data) * _fpdt_rcp65536; }
 
-   inline cf16p16 &operator&(void) const { return *this; }
    inline cf16p16 operator~(void) const { return (cf16p16 &)~data; }
-   inline cf16p16 operator-(void) const { return (cf16p16 &)~data; }
+   inline cf16p16 operator-(void) const { return f16p16(ui32(0u - data)); }
    inline cbool operator!(void) const { return data == 0; }
 
    inline cf16p16 operator++(void) { data++; return *this; }
@@ -4052,8 +3964,8 @@ struct f16p16 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui32 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui32 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui32 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui32 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cf16p16 operator<<(csi32 &value) const { return (cf16p16 &)(data << value); }
    inline cf16p16 operator>>(csi32 &value) const { return (cf16p16 &)(data >> value); }
@@ -4090,7 +4002,7 @@ struct f16p16 {
    inline cfl64 operator-(cfl64 &value) const { return toFloat() - value; }
    inline cfl64 operator*(cfl64 &value) const { return toFloat() * value; }
    inline cfl64 operator/(cfl64 &value) const { return toFloat() / value; }
-   inline cf16p16 operator%(cfl64 &value) const { return (cf16p16 &)(data % toFixed(value)); }
+   inline cf16p16 operator%(cfl64 &value) const { cui32 temp = toFixed(value); return temp ? (cf16p16 &)(data % temp) : *this; }
    inline cf16p16 operator&(cfl64 &value) const { return (cf16p16 &)(data & toFixed(value)); }
    inline cf16p16 operator|(cfl64 &value) const { return (cf16p16 &)(data | toFixed(value)); }
    inline cf16p16 operator^(cfl64 &value) const { return (cf16p16 &)(data ^ toFixed(value)); }
@@ -4098,17 +4010,17 @@ struct f16p16 {
    inline cfl64 operator-=(cfl64 &value) { cfl64 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl64 operator*=(cfl64 &value) { cfl64 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl64 operator/=(cfl64 &value) { cfl64 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cf16p16 operator%=(cfl64 &value) { return (cf16p16 &)(data %= toFixed(value)); }
+   inline cf16p16 operator%=(cfl64 &value) { cui32 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cf16p16 operator&=(cfl64 &value) { return (cf16p16 &)(data &= toFixed(value)); }
    inline cf16p16 operator|=(cfl64 &value) { return (cf16p16 &)(data |= toFixed(value)); }
    inline cf16p16 operator^=(cfl64 &value) { return (cf16p16 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl64 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl64 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl64 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl64 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl64 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl64 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl64 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl64 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl64 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl64 &value) const { return data && toFixed(value); }
 };
@@ -4119,30 +4031,28 @@ struct fp32n0_1 {
 
    ui32 data;
 
-   inline cui32 toFixed(cfl64 &value) const { return ui32(value * 4294967295.0); }
+   inline cui32 toFixed(cfl64 &value) const { return _fpdt_sat32(value * 4294967295.0); }
    inline cfl64 toFloat(void) const { return cfl64(data) * _fpdt_rcp2p32_1; }
    inline cfl64 toFloat(cfp32n0_1 &value) const { return fl64(value.data) * _fpdt_rcp2p32_1; }
 
    fp32n0_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp32n0_1(const fp8n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp32n0_1(const fp16n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp32n0_1(const fp8n value) { data = toFixed(fl64(value)); }
+   fp32n0_1(const fp16n value) { data = toFixed(fl64(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp32n0_1(const fp24n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp32n0_1(const fp24n value) { data = toFixed(fl64(value)); }
 #endif
-   fp32n0_1(const fp32n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32); }
+   fp32n0_1(const fp32n value) { data = toFixed(fl64(value)); }
 #endif
    fp32n0_1(cui32 value) { data = value; }
    fp32n0_1(csi32 value) { data = (ui32 &)value; }
    fp32n0_1(csi64 value) { data = (ui32 &)value; }
    fp32n0_1(cfl64 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
    operator cfl64(void) const { return cfl64(data) * _fpdt_rcp2p32_1; }
 
-   inline cfp32n0_1 &operator&(void) const { return *this; }
    inline cfp32n0_1 operator~(void) const { return (cfp32n0_1 &)~data; }
-   inline cfp32n0_1 operator-(void) const { return (cfp32n0_1 &)~data; }
+   inline cfp32n0_1 operator-(void) const = delete; // Negative values are not representable
    inline cbool operator!(void) const { return data == 0; }
 
    inline cfp32n0_1 operator++(void) { data++; return *this; }
@@ -4156,8 +4066,8 @@ struct fp32n0_1 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui32 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui32 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui32 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui32 &)value; }
+   inline cbool operator||(csi32 &value) const { return data || value; }
+   inline cbool operator&&(csi32 &value) const { return data && value; }
 
    inline cfp32n0_1 operator<<(csi32 &value) const { return (cfp32n0_1 &)(data << value); }
    inline cfp32n0_1 operator>>(csi32 &value) const { return (cfp32n0_1 &)(data >> value); }
@@ -4194,7 +4104,7 @@ struct fp32n0_1 {
    inline cfl64 operator-(cfl64 &value) const { return toFloat() - value; }
    inline cfl64 operator*(cfl64 &value) const { return toFloat() * value; }
    inline cfl64 operator/(cfl64 &value) const { return toFloat() / value; }
-   inline cfp32n0_1 operator%(cfl64 &value) const { return (cfp32n0_1 &)(data % toFixed(value)); }
+   inline cfp32n0_1 operator%(cfl64 &value) const { cui32 temp = toFixed(value); return temp ? (cfp32n0_1 &)(data % temp) : *this; }
    inline cfp32n0_1 operator&(cfl64 &value) const { return (cfp32n0_1 &)(data & toFixed(value)); }
    inline cfp32n0_1 operator|(cfl64 &value) const { return (cfp32n0_1 &)(data | toFixed(value)); }
    inline cfp32n0_1 operator^(cfl64 &value) const { return (cfp32n0_1 &)(data ^ toFixed(value)); }
@@ -4202,17 +4112,17 @@ struct fp32n0_1 {
    inline cfl64 operator-=(cfl64 &value) { cfl64 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl64 operator*=(cfl64 &value) { cfl64 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl64 operator/=(cfl64 &value) { cfl64 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp32n0_1 operator%=(cfl64 &value) { return (cfp32n0_1 &)(data %= toFixed(value)); }
+   inline cfp32n0_1 operator%=(cfl64 &value) { cui32 temp = toFixed(value); if(temp) data %= temp; return *this; }
    inline cfp32n0_1 operator&=(cfl64 &value) { return (cfp32n0_1 &)(data &= toFixed(value)); }
    inline cfp32n0_1 operator|=(cfl64 &value) { return (cfp32n0_1 &)(data |= toFixed(value)); }
    inline cfp32n0_1 operator^=(cfl64 &value) { return (cfp32n0_1 &)(data ^= toFixed(value)); }
 
    inline cbool operator==(cfl64 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl64 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl64 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl64 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl64 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator>=(cfl64 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl64 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl64 &value) const { return data < toFixed(value); }
    inline cbool operator||(cfl64 &value) const { return data || toFixed(value); }
    inline cbool operator&&(cfl64 &value) const { return data && toFixed(value); }
 };
@@ -4223,31 +4133,29 @@ struct fp32n_1_1 {
 
    ui32 data;
 
-   inline cui32 toFixed(cfl64 &value) const { return ui32((value + 1.0) * 2147483647.5); }
-   inline cfl64 toFloat(void) const { return cfl64(data) * _fpdt_2div2p32_1; }
-   inline cfl64 toFloat(cfp32n_1_1 &value) const { return fl64(value.data) * _fpdt_2div2p32_1; }
+   inline cui32 toFixed(cfl64 &value) const { return _fpdt_sat32((value + 1.0) * 2147483647.5); }
+   inline cfl64 toFloat(void) const { return cfl64(data) * _fpdt_2div2p32_1 - 1.0; }
+   inline cfl64 toFloat(cfp32n_1_1 &value) const { return fl64(value.data) * _fpdt_2div2p32_1 - 1.0; }
 
    fp32n_1_1(void) = default;
 #ifndef FPDT_NO_CUSTOM
-   fp32n_1_1(const fp8n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax8 + __fpdt_data__.origin8); }
-   fp32n_1_1(const fp16n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax16 + __fpdt_data__.origin16); }
+   fp32n_1_1(const fp8n value) { data = toFixed(fl64(value)); }
+   fp32n_1_1(const fp16n value) { data = toFixed(fl64(value)); }
 #ifdef _24BIT_INTEGERS_
-   fp32n_1_1(const fp24n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax24 + __fpdt_data__.origin24); }
+   fp32n_1_1(const fp24n value) { data = toFixed(fl64(value)); }
 #endif
-   fp32n_1_1(const fp32n value) { data = toFixed(fl64(value) * __fpdt_data__.rangeDivMax32 + __fpdt_data__.origin32); }
+   fp32n_1_1(const fp32n value) { data = toFixed(fl64(value)); }
 #endif
    fp32n_1_1(cui32 value) { data = value; }
    fp32n_1_1(csi32 value) { data = (ui32 &)value; }
    fp32n_1_1(csi64 value) { data = (ui32 &)value; }
    fp32n_1_1(cfl64 value) { data = toFixed(value); }
 
-   operator ptr(void) const { return *this; }
-   operator cfl64(void) const { return cfl64(data) * _fpdt_2div2p32_1; }
+   operator cfl64(void) const { return cfl64(data) * _fpdt_2div2p32_1 - 1.0; }
 
-   inline cfp32n_1_1 &operator&(void) const { return *this; }
    inline cfp32n_1_1 operator~(void) const { return (cfp32n_1_1 &)~data; }
    inline cfp32n_1_1 operator-(void) const { return (cfp32n_1_1 &)~data; }
-   inline cbool operator!(void) const { return data == 0; }
+   inline cbool operator!(void) const { return data == 2147483647u; }
 
    inline cfp32n_1_1 operator++(void) { data++; return *this; }
    inline cfp32n_1_1 operator++(int) { cui32 temp = data++; return (cfp32n_1_1 &)temp; }
@@ -4260,13 +4168,13 @@ struct fp32n_1_1 {
    inline cbool operator<=(csi32 &value) const { return data <= (ui32 &)value; }
    inline cbool operator>(csi32 &value) const { return data > (ui32 &)value; }
    inline cbool operator<(csi32 &value) const { return data < (ui32 &)value; }
-   inline cbool operator||(csi32 &value) const { return data || (ui32 &)value; }
-   inline cbool operator&&(csi32 &value) const { return data && (ui32 &)value; }
+   inline cbool operator||(csi32 &value) const { return (data != 2147483647u) || value; }
+   inline cbool operator&&(csi32 &value) const { return (data != 2147483647u) && value; }
 
-   inline cfp32n_1_1 operator<<(csi32 &value) const { return (cfp32n_1_1 &)(data << value); }
-   inline cfp32n_1_1 operator>>(csi32 &value) const { return (cfp32n_1_1 &)(data >> value); }
-   inline cfp32n_1_1 operator<<=(csi32 &value) { return (cfp32n_1_1 &)(data <<= value); }
-   inline cfp32n_1_1 operator>>=(csi32 &value) { return (cfp32n_1_1 &)(data >>= value); }
+   inline cfp32n_1_1 operator<<(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp32n_1_1 operator>>(csi32 &value) const = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp32n_1_1 operator<<=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
+   inline cfp32n_1_1 operator>>=(csi32 &value) = delete; // The raw value is biased: shifting it does not scale the value
 
    inline cbool operator==(cfp32n_1_1 &value) const { return data == value.data; }
    inline cbool operator!=(cfp32n_1_1 &value) const { return data != value.data; }
@@ -4274,51 +4182,51 @@ struct fp32n_1_1 {
    inline cbool operator<=(cfp32n_1_1 &value) const { return data <= value.data; }
    inline cbool operator>(cfp32n_1_1 &value) const { return data > value.data; }
    inline cbool operator<(cfp32n_1_1 &value) const { return data < value.data; }
-   inline cbool operator||(cfp32n_1_1 &value) const { return data || value.data; }
-   inline cbool operator&&(cfp32n_1_1 &value) const { return data && value.data; }
+   inline cbool operator||(cfp32n_1_1 &value) const { return (data != 2147483647u) || (value.data != 2147483647u); }
+   inline cbool operator&&(cfp32n_1_1 &value) const { return (data != 2147483647u) && (value.data != 2147483647u); }
 
    inline cfp32n_1_1 operator+(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data + value.data - 2147483647); }
-   inline cfp32n_1_1 operator-(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data - value.data - 2147483647); }
+   inline cfp32n_1_1 operator-(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data - value.data + 2147483647u); }
    inline cfp32n_1_1 operator*(cfp32n_1_1 &value) const { return toFixed(toFloat() * toFloat(value)); }
    inline cfp32n_1_1 operator/(cfp32n_1_1 &value) const { return toFixed(toFloat() / toFloat(value)); }
-   inline cfp32n_1_1 operator%(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data % value.data); }
-   inline cfp32n_1_1 operator&(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data & value.data); }
-   inline cfp32n_1_1 operator|(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data | value.data); }
-   inline cfp32n_1_1 operator^(cfp32n_1_1 &value) const { return (cfp32n_1_1 &)(data ^ value.data); }
+   inline cfp32n_1_1 operator%(cfp32n_1_1 &value) const { cfl64 a = toFloat(), b = toFloat(value); return (value.data != 2147483647u && b != 0.0) ? fp32n_1_1(toFixed(a - b * fl64(si64(a / b)))) : *this; }
+   inline cfp32n_1_1 operator&(cfp32n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator|(cfp32n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator^(cfp32n_1_1 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfp32n_1_1 operator+=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data += value.data - 2147483647); }
    inline cfp32n_1_1 operator-=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data -= value.data - 2147483647); }
    inline cfp32n_1_1 operator*=(cfp32n_1_1 &value) { return data = toFixed(toFloat() * toFloat(value)); }
    inline cfp32n_1_1 operator/=(cfp32n_1_1 &value) { return data = toFixed(toFloat() / toFloat(value)); }
-   inline cfp32n_1_1 operator%=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data %= value.data); }
-   inline cfp32n_1_1 operator&=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data &= value.data); }
-   inline cfp32n_1_1 operator|=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data |= value.data); }
-   inline cfp32n_1_1 operator^=(cfp32n_1_1 &value) { return (cfp32n_1_1 &)(data ^= value.data); }
+   inline cfp32n_1_1 operator%=(cfp32n_1_1 &value) { cfl64 a = toFloat(), b = toFloat(value); if(value.data != 2147483647u && b != 0.0) data = toFixed(a - b * fl64(si64(a / b))); return *this; }
+   inline cfp32n_1_1 operator&=(cfp32n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator|=(cfp32n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator^=(cfp32n_1_1 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cfl64 operator+(cfl64 &value) const { return toFloat() + value; }
    inline cfl64 operator-(cfl64 &value) const { return toFloat() - value; }
    inline cfl64 operator*(cfl64 &value) const { return toFloat() * value; }
    inline cfl64 operator/(cfl64 &value) const { return toFloat() / value; }
-   inline cfp32n_1_1 operator%(cfl64 &value) const { return (cfp32n_1_1 &)(data % toFixed(value)); }
-   inline cfp32n_1_1 operator&(cfl64 &value) const { return (cfp32n_1_1 &)(data & toFixed(value)); }
-   inline cfp32n_1_1 operator|(cfl64 &value) const { return (cfp32n_1_1 &)(data | toFixed(value)); }
-   inline cfp32n_1_1 operator^(cfl64 &value) const { return (cfp32n_1_1 &)(data ^ toFixed(value)); }
+   inline cfp32n_1_1 operator%(cfl64 &value) const { return *this % fp32n_1_1(value); }
+   inline cfp32n_1_1 operator&(cfl64 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator|(cfl64 &value) const = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator^(cfl64 &value) const = delete; // The raw value is biased: no bitwise meaning
    inline cfl64 operator+=(cfl64 &value) { cfl64 temp = toFloat() + value; *this = toFixed(temp); return temp; }
    inline cfl64 operator-=(cfl64 &value) { cfl64 temp = toFloat() - value; *this = toFixed(temp); return temp; }
    inline cfl64 operator*=(cfl64 &value) { cfl64 temp = toFloat() * value; *this = toFixed(temp); return temp; }
    inline cfl64 operator/=(cfl64 &value) { cfl64 temp = toFloat() / value; *this = toFixed(temp); return temp; }
-   inline cfp32n_1_1 operator%=(cfl64 &value) { return (cfp32n_1_1 &)(data %= toFixed(value)); }
-   inline cfp32n_1_1 operator&=(cfl64 &value) { return (cfp32n_1_1 &)(data &= toFixed(value)); }
-   inline cfp32n_1_1 operator|=(cfl64 &value) { return (cfp32n_1_1 &)(data |= toFixed(value)); }
-   inline cfp32n_1_1 operator^=(cfl64 &value) { return (cfp32n_1_1 &)(data ^= toFixed(value)); }
+   inline cfp32n_1_1 operator%=(cfl64 &value) { return *this %= fp32n_1_1(value); }
+   inline cfp32n_1_1 operator&=(cfl64 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator|=(cfl64 &value) = delete; // The raw value is biased: no bitwise meaning
+   inline cfp32n_1_1 operator^=(cfl64 &value) = delete; // The raw value is biased: no bitwise meaning
 
    inline cbool operator==(cfl64 &value) const { return data == toFixed(value); }
    inline cbool operator!=(cfl64 &value) const { return data != toFixed(value); }
-   inline cbool operator>=(cfl64 &value) const { return data <= toFixed(value); }
-   inline cbool operator<=(cfl64 &value) const { return data >= toFixed(value); }
-   inline cbool operator>(cfl64 &value) const { return data < toFixed(value); }
-   inline cbool operator<(cfl64 &value) const { return data > toFixed(value); }
-   inline cbool operator||(cfl64 &value) const { return data || toFixed(value); }
-   inline cbool operator&&(cfl64 &value) const { return data && toFixed(value); }
+   inline cbool operator>=(cfl64 &value) const { return data >= toFixed(value); }
+   inline cbool operator<=(cfl64 &value) const { return data <= toFixed(value); }
+   inline cbool operator>(cfl64 &value) const { return data > toFixed(value); }
+   inline cbool operator<(cfl64 &value) const { return data < toFixed(value); }
+   inline cbool operator||(cfl64 &value) const { return (data != 2147483647u) || (value != 0.0); }
+   inline cbool operator&&(cfl64 &value) const { return (data != 2147483647u) && (value != 0.0); }
 };
 
 // 2x 8-bit, 0.8 : Decimal range of 0.0~0.99609375
@@ -4359,15 +4267,6 @@ typedef const fp24n   cfp24n;   // Normalised 24-bit : User-defineable decimal r
 #endif
 typedef const fp32n   cfp32n;   // Normalised 32-bit : User-defineable decimal range
 
-typedef const fp8n    vfp8n;    // Normalised 8-bit : User-defineable decimal range
-typedef const fp8nx4  vfp8nx4;  // 4x normalised 8-bit : User-defineable decimal range
-typedef const fp16n   vfp16n;   // Normalised 16-bit : User-defineable decimal range
-typedef const fp16nx4 vfp16nx4; // 4x normalised 16-bit : User-defineable decimal range
-#ifdef _24BIT_INTEGERS_
-typedef const fp24n   vfp24n;   // Normalised 24-bit : User-defineable decimal range
-#endif
-typedef const fp32n   vfp32n;   // Normalised 32-bit : User-defineable decimal range
-
 #endif
 
 typedef const f0p8      cf0p8;      // 8-bit, 0.8 : Decimal range of 0.0~0.99609375
@@ -4379,16 +4278,6 @@ typedef const f4p4x2    cf4p4x2;    // 2x 8-bit, 4.4 : Decimal range of 0.0~15.9
 typedef const fp8n0_1   cfp8n0_1;   // Normalised 8-bit : Decimal range of 0.0~1.0
 typedef const fp8n0_1x2 cfp8n0_1x2; // 2x Normalised 8-bit : Decimal range of 0.0~1.0
 typedef const fp8n0_1x4 cfp8n0_1x4; // 4x normalised 8-bit : Decimal ranges of 0.0~1.0
-
-typedef const f0p8      vf0p8;      // 8-bit, 0.8 : Decimal range of 0.0~0.99609375
-typedef const f0p8x2    vf0p8x2;    // 2x 8-bit, 0.8 : Decimal range of 0.0~0.99609375
-typedef const f1p7      vf1p7;      // 8-bit, 1.7 : Decimal range of 0.0~1.9921875
-typedef const f1p7x2    vf1p7x2;    // 2x 8-bit, 1.7 : Decimal range of 0.0~1.9921875
-typedef const f4p4      vf4p4;      // 8-bit, 4.4 : Decimal range of 0.0~15.9375
-typedef const f4p4x2    vf4p4x2;    // 2x 8-bit, 4.4 : Decimal range of 0.0~15.9375
-typedef const fp8n0_1   vfp8n0_1;   // Normalised 8-bit : Decimal range of 0.0~1.0
-typedef const fp8n0_1x2 vfp8n0_1x2; // 2x Normalised 8-bit : Decimal range of 0.0~1.0
-typedef const fp8n0_1x4 vfp8n0_1x4; // 4x normalised 8-bit : Decimal ranges of 0.0~1.0
 
 typedef const f0p16         cf0p16;         // 16-bit, 0.16 : Decimal range of 0.0~0.9999847412109375
 typedef const f0p16x2       cf0p16x2;       // 2x 16-bit, 0.16 : Decimal range of 0.0~0.9999847412109375
@@ -4416,32 +4305,6 @@ typedef const fp16n0_3x16   cfp16n0_3x16;   // 16x Normalised 16-bit : Decimal r
 typedef const fp16n0_128    cfp16n0_128;    // Normalised 16-bit : Decimal range of 0.0~128.0
 typedef const fp16n_128_128 cfp16n_128_128; // Normalised 16-bit : Decimal range of -128.0~128.0
 
-typedef const f0p16         vf0p16;         // 16-bit, 0.16 : Decimal range of 0.0~0.9999847412109375
-typedef const f0p16x2       vf0p16x2;       // 2x 16-bit, 0.16 : Decimal range of 0.0~0.9999847412109375
-typedef const fs1p14        vfs1p14;        // 16-bit, signed 1.14 : Decimal range of -2.0~1.99993896484375
-typedef const fs1p14x2      vfs1p14x2;      // 2x 16-bit, signed 1.14 : Decimal range of -2.0~1.99993896484375
-typedef const f1p15         vf1p15;         // 16-bit, 1.15 : Decimal range of 0.0~1.999969482421875
-typedef const f1p15x2       vf1p15x2;       // 2x 16-bit, 1.15 : Decimal range of 0.0~1.999969482421875
-typedef const f1p15x4       vf1p15x4;       // 4x 16-bit, 1.15 : Decimal range of 0.0~1.999969482421875
-typedef const f6p10         vf6p10;         // 16-bit, 6.10 : Decimal range of 0.0~63.9990234375
-typedef const f6p10x2       vf6p10x2;       // 2x 16-bit, 6.10 : Decimal range of 0.0~63.9990234375
-typedef const fs7p8         vfs7p8;         // 16-bit, signed 7.8 : Decimal range of -128.0~127.99609375
-typedef const fs7p8x2       vfs7p8x2;       // 2x 16-bit, signed 7.8 : Decimal range of -128.0~127.99609375
-typedef const fs7p8x3       vfs7p8x3;       // 3x 16-bit, signed 7.8 : Decimal range of -128.0~127.99609375
-typedef const f7p9          vf7p9;          // 16-bit, 7.9 : Decimal range of 0.0~127.998046875
-typedef const f7p9x2        vf7p9x2;        // 2x 16-bit, 7.9 : Decimal range of 0.0~127.998046875
-typedef const f8p8          vf8p8;          // 16-bit, 8.8 : Decimal range of 0.0~255.99609375
-typedef const f8p8x2        vf8p8x2;        // 2x 16-bit, 8.8 : Decimal range of 0.0~255.99609375
-typedef const fp16n_1_1     vfp16n_1_1;     // Normalised 16-bit : Decimal range of -1.0~1.0
-typedef const fp16n0_1      vfp16n0_1;      // Normalised 16-bit : Decimal range of 0.0~1.0
-typedef const fp16n0_1x2    vfp16n0_1x2;    // 2x Normalised 16-bit : Decimal range of 0.0~1.0
-typedef const fp16n0_1x4    vfp16n0_1x4;    // 4x normalised 16-bit : Decimal ranges of 0.0~1.0
-typedef const fp16n0_2      vfp16n0_2;      // Normalised 16-bit : Decimal range of 0.0~2.0
-typedef const fp16n0_3      vfp16n0_3;      // Normalised 16-bit : Decimal range of 0.0~3.0
-typedef const fp16n0_3x16   vfp16n0_3x16;   // 16x Normalised 16-bit : Decimal range of 0.0~3.0
-typedef const fp16n0_128    vfp16n0_128;    // Normalised 16-bit : Decimal range of 0.0~128.0
-typedef const fp16n_128_128 vfp16n_128_128; // Normalised 16-bit : Decimal range of -128.0~128.0
-
 #ifdef _24BIT_INTEGERS_
 
 typedef const f0p24     cf0p24;     // 24-bit, 0.24 : Decimal range of 0.0~0.999999940395355224609375
@@ -4451,21 +4314,9 @@ typedef const f16p8     cf16p8;     // 24-bit, 16.8 : Decimal range of 0.0~65535
 typedef const fp24n0_1  cfp24n0_1;  // Normalised 24-bit : Decimal range of 0.0~1.0
 typedef const fp24n_1_1 cfp24n_1_1; // Normalised 24-bit : Decimal range of 0.0~1.0
 
-typedef const f0p24     vf0p24;     // 24-bit, 0.24 : Decimal range of 0.0~0.999999940395355224609375
-typedef const f8p16     vf8p16;     // 24-bit, 8.16 : Decimal range of 0.0~255.9999847412109375
-typedef const f12p12    vf12p12;    // 24-bit, 12.12 : Decimal range of 0.0~4095.999755859375
-typedef const f16p8     vf16p8;     // 24-bit, 16.8 : Decimal range of 0.0~65535.99609375
-typedef const fp24n0_1  vfp24n0_1;  // Normalised 24-bit : Decimal range of 0.0~1.0
-typedef const fp24n_1_1 vfp24n_1_1; // Normalised 24-bit : Decimal range of 0.0~1.0
-
 #endif
 
 typedef const f0p32     cf0p32;      // 32-bit, 0.32 : Decimal range of 0.0~0.99999999976716935634613037109375
 typedef const f16p16    cf16p16;     // 32-bit, 16.16 : Decimal range of 0.0~65535.9999847412109375
 typedef const fp32n0_1  cfp32n0_1;   // Normalised 32-bit : Decimal range of 0.0~1.0
 typedef const fp32n_1_1 cfp32n_1_1; // Normalised 32-bit : Decimal range of -1.0~1.0
-
-typedef const f0p32     vf0p32;      // 32-bit, 0.32 : Decimal range of 0.0~0.99999999976716935634613037109375
-typedef const f16p16    vf16p16;     // 32-bit, 16.16 : Decimal range of 0.0~65535.9999847412109375
-typedef const fp32n0_1  vfp32n0_1;   // Normalised 32-bit : Decimal range of 0.0~1.0
-typedef const fp32n_1_1 vfp32n_1_1; // Normalised 32-bit : Decimal range of -1.0~1.0
